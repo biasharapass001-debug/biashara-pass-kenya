@@ -9,3 +9,5 @@ export const pool = globalForPg.pool ?? new Pool({
   ssl: process.env.DATABASE_URL?.includes("localhost") ? undefined : { rejectUnauthorized: false },
 });
 if (process.env.NODE_ENV !== "production") globalForPg.pool = pool;
+
+export const db = pool;
