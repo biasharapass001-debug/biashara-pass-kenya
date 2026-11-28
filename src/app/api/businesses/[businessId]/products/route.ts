@@ -25,3 +25,13 @@ export async function POST(request: NextRequest, context: { params: Promise<{bus
   );
   return NextResponse.json({product:result.rows[0]}, {status:201});
 }
+
+
+export async function GET(_:Request,context:{params:Promise<{businessId:string}>}) {
+ const user=await currentUser();if(!user)return NextResponse.json({error:"Sign in required"},{status:401});
+ const {businessId}=await context.params;
+ const owned=await db.query("SELECT id FROM businesses WHERE id=$1 AND owner_user_id=$2",[businessId,user.id]);
+ if(!owned.rowCount)return NextResponse.json({error:"Not found"},{status:404});
+ const products=await db.query("SELECT id,title,description,price_kes,stock_quantity,status,created_at FROM products WHERE business_id=$1 ORDER BY created_at DESC",[businessId]);
+ return NextResponse.json({products:products.rows});
+}
