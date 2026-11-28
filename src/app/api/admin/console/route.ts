@@ -18,7 +18,10 @@ export async function GET(){
     (SELECT count(*)::int FROM reports WHERE status='open') AS open_reports,
     (SELECT COALESCE(sum(amount_kes),0)::numeric AS revenue FROM payments WHERE lower(status) IN ('paid','success','completed')) AS revenue,
     (SELECT count(*)::int FROM subscriptions WHERE status='active' AND expires_at>now()) AS active_subscriptions,
-    (SELECT count(*)::int FROM payments WHERE lower(status) IN ('pending','processing')) AS pending_payments`),
+    (SELECT count(*)::int FROM payments WHERE lower(status) IN ('pending','processing')) AS pending_payments,
+    (SELECT count(*)::int FROM subscriptions WHERE expires_at<now()) AS expired_subscriptions,
+    (SELECT count(*)::int FROM subscriptions WHERE expires_at BETWEEN now() AND now()+interval '7 days' AND status='active') AS expiring_soon,
+    (SELECT count(*)::int FROM businesses WHERE created_at>now()-interval '30 days') AS new_businesses_30d`),
    db.query(`SELECT b.id,b.name,b.phone,b.county,b.town,b.address,b.status,b.verification_status,b.created_at,u.full_name AS owner_name,u.email AS owner_email,
     s.status AS subscription_status,s.expires_at,p.name AS plan_name
     FROM businesses b LEFT JOIN app_users u ON u.id=b.owner_user_id
@@ -50,9 +53,13 @@ export async function GET(){
     (SELECT max(created_at) FROM messages m WHERE m.conversation_id=c.id) AS last_message_at
     FROM conversations c JOIN businesses b ON b.id=c.business_id
     JOIN reports r ON r.target_id=c.id AND r.target_type IN ('chat','conversation') ORDER BY c.created_at DESC LIMIT 50`),
-   db.query(`SELECT id,name,price_kes,duration_days,product_limit,is_active FROM plans WHERE is_active=true ORDER BY price_kes`)
+   db.query(`SELECT id,name,price_kes,duration_days,product_limit,is_active FROM plans WHERE is_active=true ORDER BY price_kes`),
+   db.query(\`SELECT to_char(date_trunc('month',created_at),'Mon YYYY') AS month,COALESCE(sum(amount_kes),0)::numeric AS revenue,count(*)::int AS transactions FROM payments WHERE lower(status) IN ('paid','success','completed') AND created_at>=now()-interval '12 months' GROUP BY date_trunc('month',created_at) ORDER BY date_trunc('month',created_at)\`),
+   db.query(\`SELECT u.full_name,u.email,count(b.id)::int AS businesses_registered,COALESCE(sum(c.amount_kes),0)::numeric AS commission FROM agents a JOIN app_users u ON u.id=a.user_id LEFT JOIN businesses b ON b.registered_by_agent_id=a.id LEFT JOIN agent_commissions c ON c.agent_id=a.id GROUP BY u.id ORDER BY businesses_registered DESC LIMIT 10\`),
+   db.query(\`SELECT c.name,count(p.id)::int AS listings FROM categories c LEFT JOIN products p ON p.category_id=c.id GROUP BY c.id ORDER BY listings DESC LIMIT 10\`),
+   db.query(\`SELECT id,name,town,county,ST_Y(location::geometry) AS lat,ST_X(location::geometry) AS lng FROM businesses WHERE location IS NOT NULL ORDER BY created_at DESC LIMIT 200\`)
   ]);
-  const keys=["stats","businesses","users","products","services","payments","plans","promos","agents","commissions","payouts","contracts","templates","reports","categories","settings","auditLogs","reportedChats","activePlans"];
+  const keys=["stats","businesses","users","products","services","payments","plans","promos","agents","commissions","payouts","contracts","templates","reports","categories","settings","auditLogs","reportedChats","activePlans","monthlyRevenue","topAgents","topCategories","businessMap"];
   const data:Record<string,unknown>={};queries.forEach((q,i)=>data[keys[i]]=i===0?q.rows[0]:q.rows);
   return NextResponse.json(data);
  }catch(e){console.error("Admin console load failed",e);return fail("Could not load the admin workspace. Check database schema and try again.",500);}
