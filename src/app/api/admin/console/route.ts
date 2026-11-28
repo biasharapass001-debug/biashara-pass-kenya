@@ -101,6 +101,9 @@ export async function PATCH(request:NextRequest){
   if(!id)return fail("Record ID is required.");
   let result;
   switch(action){
+   case "agent_status":
+    if(!["approved","suspended","pending"].includes(status))return fail("Invalid agent status.");
+    result=await db.query("UPDATE agents SET status=$1 WHERE id=$2 RETURNING id,status",[status,id]);break;
    case "business_status":
     if(!["active","suspended","hidden"].includes(status))return fail("Invalid business status.");
     result=await db.query("UPDATE businesses SET status=$1,updated_at=now() WHERE id=$2 RETURNING id,status",[status,id]);break;
