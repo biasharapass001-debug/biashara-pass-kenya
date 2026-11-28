@@ -1,0 +1,27 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+export async function GET(request: NextRequest) {
+  const q = request.nextUrl.searchParams.get("q")?.trim() ?? "";
+  const town = request.nextUrl.searchParams.get("town")?.trim() ?? "";
+  const category = request.nextUrl.searchParams.get("category")?.trim() ?? "";
+  const verified = request.nextUrl.searchParams.get("verified") === "true";
+  const limit = Math.min(Number(request.nextUrl.searchParams.get("limit") || 24), 60);
+  const result = await db.query(
+    `SELECT p.id, p.title, p.description, p.price_kes, p.old_price_kes, p.stock_quantity,
+            p.slug, b.id AS business_id, b.name AS business_name, b.slug AS business_slug,
+            b.county, b.town, b.address, b.phone, b.verification_status,
+            c.name AS category, (SELECT image_url FROM product_images pi WHERE pi.product_id=p.id ORDER BY sort_order LIMIT 1) AS image_url
+     FROM products p JOIN businesses b ON b.id=p.business_id
+     LEFT JOIN categories c ON c.id=p.category_id
+     WHERE p.status='published' AND b.status='active'
+       AND ($1='' OR p.title ILIKE '%'||$1||'%' OR b.name ILIKE '%'||$1||'%')
+       AND ($2='' OR b.town ILIKE $2)
+       AND ($3='' OR c.slug=$3)
+       AND (NOT $4 OR b.verification_status='verified')
+     ORDER BY p.created_at DESC LIMIT $5`,
+    [q, town, category, verified, limit]
+  );
+  return NextResponse.json({ products: result.rows });
+}
