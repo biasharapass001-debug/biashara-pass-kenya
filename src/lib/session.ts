@@ -26,5 +26,5 @@ export async function requireUser() {
 }
 export async function hasRole(userId: string, role: AppRole) {
   const r = await db.query("SELECT 1 FROM user_roles WHERE user_id=$1 AND role=$2", [userId, role]);
-  return r.rowCount > 0;
+  return Boolean(r.rowCount);
 }
