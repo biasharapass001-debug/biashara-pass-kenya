@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth/server";
 import { db } from "@/lib/db";
 
-export type AppRole = "customer" | "vendor" | "agent" | "super_admin";
+export type AppRole = "customer" | "vendor" | "agent" | "admin";
 export async function currentUser() {
   const { data, error } = await auth.getSession();
   if (error || !data?.user) return null;
