@@ -108,6 +108,14 @@ export async function PATCH(request:NextRequest){
   if(!id)return fail("Record ID is required.");
   let result;
   switch(action){
+   case "user_role":
+    if(!["admin","vendor","customer","agent","remove_admin"].includes(status))return fail("Invalid role change.");
+    if(status==="remove_admin"){
+     const count=await db.query("SELECT count(*)::int AS n FROM user_roles WHERE role=$1",["admin"]);
+     if(Number(count.rows[0].n)<=1)return fail("The last administrator cannot be removed.",409);
+     result=await db.query("DELETE FROM user_roles WHERE user_id=$1 AND role=$2 RETURNING user_id",[id,"admin"]);
+    }else result=await db.query("INSERT INTO user_roles(user_id,role) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING user_id,role",[id,status]);
+    break;
    case "agent_status":
     if(!["approved","suspended","pending"].includes(status))return fail("Invalid agent status.");
     result=await db.query("UPDATE agents SET status=$1 WHERE id=$2 RETURNING id,status",[status,id]);break;
