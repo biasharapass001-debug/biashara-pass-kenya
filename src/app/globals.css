@@ -104,3 +104,11 @@ button.conversation.active{background:#f0f6f0}
 .admin-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:7px}
 @media(max-width:950px){.admin-console{grid-template-columns:1fr}.admin-nav{position:relative;top:auto;max-height:none;display:flex;overflow:auto;gap:3px}.admin-nav-heading{display:none}.admin-nav-item{width:auto;white-space:nowrap;flex-shrink:0}.admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.admin-toolbar{align-items:flex-start;flex-direction:column}.admin-toolbar-actions{width:100%;justify-content:space-between}.admin-overview-grid{grid-template-columns:1fr}.admin-inline-form{grid-template-columns:1fr 1fr}.admin-inline-form input:first-child{grid-column:1/-1}.admin-form-grid{grid-template-columns:1fr}.admin-kpi{padding:12px}.admin-kpi b{font-size:18px}.admin-nav-item{font-size:10px;padding:9px}.admin-table td{max-width:140px}}
+
+
+.admin-bars{display:flex;gap:12px;align-items:flex-end;overflow:auto;min-height:190px;padding:12px 4px 4px}
+.admin-bar-item{min-width:68px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;flex:1}
+.admin-bar-track{height:125px;display:flex;align-items:flex-end;width:28px;background:#f0f4f0;border-radius:8px 8px 3px 3px;overflow:hidden}
+.admin-bar-track i{display:block;width:100%;background:var(--green);border-radius:7px 7px 2px 2px}
+.admin-bar-item b{font-size:9px;color:var(--green);white-space:nowrap}
+.admin-bar-item small{font-size:9px;color:var(--muted);white-space:nowrap}
