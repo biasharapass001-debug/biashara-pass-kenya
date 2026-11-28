@@ -1,0 +1,2 @@
+import MessagesWorkspace from "@/components/MessagesWorkspace";
+export default function MessagesPage(){return <main className="app-shell"><header className="topbar"><a className="brand" href="/">BIASHARA <b>PASS</b> KENYA</a><a className="outline-btn" href="/">Back to marketplace</a></header><section className="content" style={{maxWidth:1100,margin:"0 auto"}}><div className="page-heading"><span className="eyebrow green">DIRECT SELLER MESSAGING</span><h1>Your messages</h1><p>Private in-app chat with local shops.</p></div><MessagesWorkspace/></section></main>}
