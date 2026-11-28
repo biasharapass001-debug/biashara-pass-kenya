@@ -55,7 +55,7 @@ export async function GET(){
     JOIN reports r ON r.target_id=c.id AND r.target_type IN ('chat','conversation') ORDER BY c.created_at DESC LIMIT 50`),
    db.query(`SELECT id,name,price_kes,duration_days,product_limit,is_active FROM plans WHERE is_active=true ORDER BY price_kes`),
    db.query(\`SELECT to_char(date_trunc('month',created_at),'Mon YYYY') AS month,COALESCE(sum(amount_kes),0)::numeric AS revenue,count(*)::int AS transactions FROM payments WHERE lower(status) IN ('paid','success','completed') AND created_at>=now()-interval '12 months' GROUP BY date_trunc('month',created_at) ORDER BY date_trunc('month',created_at)\`),
-   db.query(\`SELECT u.full_name,u.email,count(b.id)::int AS businesses_registered,COALESCE(sum(c.amount_kes),0)::numeric AS commission FROM agents a JOIN app_users u ON u.id=a.user_id LEFT JOIN businesses b ON b.registered_by_agent_id=a.id LEFT JOIN agent_commissions c ON c.agent_id=a.id GROUP BY u.id ORDER BY businesses_registered DESC LIMIT 10\`),
+   db.query(\`SELECT u.full_name,u.email,(SELECT count(*)::int FROM businesses b WHERE b.registered_by_agent_id=a.id) AS businesses_registered,(SELECT COALESCE(sum(c.amount_kes),0)::numeric FROM agent_commissions c WHERE c.agent_id=a.id) AS commission FROM agents a JOIN app_users u ON u.id=a.user_id ORDER BY businesses_registered DESC LIMIT 10\`),
    db.query(\`SELECT c.name,count(p.id)::int AS listings FROM categories c LEFT JOIN products p ON p.category_id=c.id GROUP BY c.id ORDER BY listings DESC LIMIT 10\`),
    db.query(\`SELECT id,name,town,county,ST_Y(location::geometry) AS lat,ST_X(location::geometry) AS lng FROM businesses WHERE location IS NOT NULL ORDER BY created_at DESC LIMIT 200\`)
   ]);
