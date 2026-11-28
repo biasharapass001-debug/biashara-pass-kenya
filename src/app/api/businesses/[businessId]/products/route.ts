@@ -17,11 +17,12 @@ export async function POST(request: NextRequest, context: { params: Promise<{bus
   const plan = await db.query(`SELECT p.product_limit FROM subscriptions s JOIN plans p ON p.id=s.plan_id WHERE s.business_id=$1 AND s.status='active' AND s.expires_at>now() ORDER BY s.expires_at DESC LIMIT 1`,[businessId]);
   const cap = plan.rows[0]?.product_limit ?? 100;
   if (count.rows[0].total >= cap) return NextResponse.json({error:`Your current listing limit is ${cap} products.`},{status:403});
+  const category = body.category_slug ? await db.query("SELECT id FROM categories WHERE slug=$1 AND is_active=true",[String(body.category_slug)]) : {rows:[]};
   const slug = title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,70)+"-"+Math.random().toString(36).slice(2,6);
   const result = await db.query(
     `INSERT INTO products(business_id,category_id,title,slug,description,price_kes,old_price_kes,stock_quantity,status)
      VALUES($1,$2,$3,$4,$5,$6,$7,$8,'draft') RETURNING *`,
-    [businessId,body.category_id||null,title,slug,String(body.description||""),price,body.old_price_kes?Number(body.old_price_kes):null,Math.max(0,Number(body.stock_quantity||0))]
+    [businessId,category.rows[0]?.id??null,title,slug,String(body.description||""),price,body.old_price_kes?Number(body.old_price_kes):null,Math.max(0,Number(body.stock_quantity||0))]
   );
   return NextResponse.json({product:result.rows[0]}, {status:201});
 }
