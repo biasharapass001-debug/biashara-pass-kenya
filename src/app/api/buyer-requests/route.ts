@@ -9,7 +9,7 @@ export async function POST(request:NextRequest){
  if(budget!==null&&(!Number.isFinite(budget)||budget<0))return NextResponse.json({error:"Enter a valid maximum budget."},{status:400});
  const cat=body.category_slug?await db.query("SELECT id FROM categories WHERE slug=$1 AND is_active=true",[String(body.category_slug)]):{rows:[]};
  const lat=body.latitude==null?null:Number(body.latitude),lng=body.longitude==null?null:Number(body.longitude);
- if((lat===null)!==(lng===null)||(lat!==null&&(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)))return NextResponse.json({error:"Invalid location coordinates."},{status:400});
+ if((lat===null)!==(lng===null)||(lat!==null&&lng!==null&&(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)))return NextResponse.json({error:"Invalid location coordinates."},{status:400});
  const result=await db.query(`INSERT INTO buyer_requests(customer_user_id,title,description,category_id,budget_max_kes,radius_km,location)
  VALUES($1,$2,$3,$4,$5,$6,CASE WHEN $7::double precision IS NULL THEN NULL ELSE ST_SetSRID(ST_MakePoint($8,$7),4326)::geography END) RETURNING id,title,description,budget_max_kes,radius_km,status,expires_at,created_at`,
  [user.id,title,description,cat.rows[0]?.id??null,budget,radius,lat,lng]);
