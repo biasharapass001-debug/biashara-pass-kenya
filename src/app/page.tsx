@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import MessagesWorkspace from "@/components/MessagesWorkspace";
 import VendorWorkspace from "@/components/VendorWorkspace";
 import AgentWorkspace from "@/components/AgentWorkspace";
+import AdminWorkspace from "@/components/AdminWorkspace";
 
 type Product = { id:string; businessId:string; name:string; category:string; price:number; shop:string; town:string; verified:boolean; stock:string };
 const categories=["Electronics","Fashion","Home & Living","Beauty","Food & Grocery","Hardware","Auto","Services"];
@@ -32,7 +33,7 @@ export default function Home(){
    {section==="Messages"&&<><div className="page-heading"><span className="eyebrow green">DIRECT SELLER MESSAGING</span><h1>Your messages</h1><p>Private in-app chat with local shops. No SMS required.</p></div><MessagesWorkspace/></>}
    {section==="Vendor dashboard"&&<><div className="page-heading"><span className="eyebrow green">BUSINESS WORKSPACE</span><h1>Vendor dashboard</h1><p>Register your physical shop, add product listings and manage your business.</p></div><VendorWorkspace/></>}
    {section==="Agent portal"&&<><div className="page-heading"><span className="eyebrow green">FIELD OPERATIONS</span><h1>Agent portal</h1><p>Register physical businesses for verification by platform administrators.</p></div><AgentWorkspace/></>}
-   {section==="Admin console"&&<><div className="page-heading"><span className="eyebrow green">PLATFORM MANAGEMENT</span><h1>Admin console</h1><p>Manage verification, users, plans, agent contracts, reports and platform settings.</p></div><div className="stats"><Stat label="Businesses" value="128" trend="Across all locations"/><Stat label="Pending verification" value="12" trend="Needs review"/><Stat label="Active subscriptions" value="94" trend="Monthly plans"/><Stat label="Open reports" value="4" trend="Requires attention"/></div><div className="admin-grid">{["Business verification","Customers & vendors","Agents & regions","Plans & pricing","Agent contracts","Commissions","Reported chats","Categories & locations","Payments & reconciliation","Audit log & settings"].map((a,i)=><button className="admin-tile" key={a}><span>{["✓","♙","◎","▤","▧","％","⚑","⌖","KSh","⚙"][i]}</span><b>{a}</b><small>Manage records and settings →</small></button>)}</div><div className="notice">M-Pesa, agent commission payouts and payment reconciliation are reserved for the payments phase.</div></>}
+   {section==="Admin console"&&<><div className="page-heading"><span className="eyebrow green">PLATFORM MANAGEMENT</span><h1>Admin console</h1><p>Review agent registrations and verify physical businesses.</p></div><AdminWorkspace/></>}
    {section==="Favourites"&&<div className="page-heading"><span className="eyebrow green">SAVED FOR LATER</span><h1>Your favourites</h1><p>Sign in to keep your favourite shops and products synced.</p><button className="primary-btn" onClick={()=>window.location.assign("/auth/sign-in")}>Sign in to continue</button></div>}
    {section==="How it works"&&<div className="page-heading"><span className="eyebrow green">LOCAL · TRUSTED · FAIR</span><h1>How Biashara Pass works</h1><p>Customers browse for free. Businesses pay a flat monthly fee and keep every shilling from their sales. Field agents verify physical shops so customers can shop with greater confidence.</p></div>}
   </section></div>
