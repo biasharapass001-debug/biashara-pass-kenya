@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
             c.name AS category, (SELECT image_url FROM product_images pi WHERE pi.product_id=p.id ORDER BY sort_order LIMIT 1) AS image_url
      FROM products p JOIN businesses b ON b.id=p.business_id
      LEFT JOIN categories c ON c.id=p.category_id
-     WHERE p.status='published' AND b.status='active'
+     WHERE p.status='active' AND b.status='active'
        AND ($1='' OR p.title ILIKE '%'||$1||'%' OR b.name ILIKE '%'||$1||'%')
        AND ($2='' OR b.town ILIKE $2)
        AND ($3='' OR c.slug=$3)
