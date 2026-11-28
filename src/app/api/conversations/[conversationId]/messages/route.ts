@@ -10,7 +10,7 @@ export async function GET(_:NextRequest,context:{params:Promise<{conversationId:
   const user=await currentUser(); if(!user) return NextResponse.json({error:"Sign in required"},{status:401});
   const {conversationId}=await context.params;
   if(!await participant(conversationId,user.id)) return NextResponse.json({error:"Not found"},{status:404});
-  const result=await db.query("SELECT id,sender_user_id,body,message_type,attachments,created_at,read_at FROM messages WHERE conversation_id=$1 ORDER BY created_at ASC LIMIT 300",[conversationId]);
+  const result=await db.query("SELECT id,sender_user_id,body,message_type,attachments,created_at,read_at,(sender_user_id=$2) AS is_mine FROM messages WHERE conversation_id=$1 ORDER BY created_at ASC LIMIT 300",[conversationId,user.id]);
   await db.query("UPDATE messages SET read_at=now() WHERE conversation_id=$1 AND sender_user_id<>$2 AND read_at IS NULL",[conversationId,user.id]);
   return NextResponse.json({messages:result.rows});
 }
