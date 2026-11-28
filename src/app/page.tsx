@@ -6,6 +6,7 @@ import VendorWorkspace from "@/components/VendorWorkspace";
 import AgentWorkspace from "@/components/AgentWorkspace";
 import AdminWorkspace from "@/components/AdminWorkspace";
 import ShopsWorkspace from "@/components/ShopsWorkspace";
+import FavouritesWorkspace from "@/components/FavouritesWorkspace";
 
 type Product = { id:string; businessId:string; name:string; category:string; price:number; shop:string; town:string; verified:boolean; stock:string };
 const categories=["Electronics","Fashion","Home & Living","Beauty","Food & Grocery","Hardware","Auto","Services"];
@@ -35,7 +36,7 @@ export default function Home(){
    {section==="Vendor dashboard"&&<><div className="page-heading"><span className="eyebrow green">BUSINESS WORKSPACE</span><h1>Vendor dashboard</h1><p>Register your physical shop, add product listings and manage your business.</p></div><VendorWorkspace/></>}
    {section==="Agent portal"&&<><div className="page-heading"><span className="eyebrow green">FIELD OPERATIONS</span><h1>Agent portal</h1><p>Register physical businesses for verification by platform administrators.</p></div><AgentWorkspace/></>}
    {section==="Admin console"&&<><div className="page-heading"><span className="eyebrow green">PLATFORM MANAGEMENT</span><h1>Admin console</h1><p>Review agent registrations and verify physical businesses.</p></div><AdminWorkspace/></>}
-   {section==="Favourites"&&<div className="page-heading"><span className="eyebrow green">SAVED FOR LATER</span><h1>Your favourites</h1><p>Sign in to keep your favourite shops and products synced.</p><button className="primary-btn" onClick={()=>window.location.assign("/auth/sign-in")}>Sign in to continue</button></div>}
+   {section==="Favourites"&&<><div className="page-heading"><span className="eyebrow green">SAVED FOR LATER</span><h1>Your favourites</h1><p>Keep your preferred local shops and products in one place.</p></div><FavouritesWorkspace/></>}
    {section==="How it works"&&<div className="page-heading"><span className="eyebrow green">LOCAL · TRUSTED · FAIR</span><h1>How Biashara Pass works</h1><p>Customers browse for free. Businesses pay a flat monthly fee and keep every shilling from their sales. Field agents verify physical shops so customers can shop with greater confidence.</p></div>}
   </section></div>
   <footer className="footer"><span>© {new Date().getFullYear()} Biashara Pass Kenya</span><span>Local marketplace · Flat fee · Zero commission</span><span>English · Kiswahili</span></footer>
