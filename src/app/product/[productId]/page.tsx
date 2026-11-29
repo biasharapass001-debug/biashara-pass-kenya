@@ -4,7 +4,7 @@ import { useEffect, useState, FormEvent } from "react";
 import { useParams } from "next/navigation";
 
 type Review = { id:string; rating:number; comment:string; created_at:string; customer_name:string };
-type Product = { id:string; title:string; description:string; price_kes:string; old_price_kes:string|null; stock_quantity:number; business_id:string; business_name:string; town:string; county:string; phone:string|null; verification_status:string; category:string; images:string[] };
+type Product = { id:string; title:string; description:string; price_kes:string; old_price_kes:string|null; stock_quantity:number; business_id:string; business_name:string; town:string; county:string; phone:string|null; latitude:number|null; longitude:number|null; verification_status:string; category:string; images:string[] };
 
 export default function ProductDetailPage() {
   const params=useParams<{productId:string}>();
@@ -20,7 +20,7 @@ export default function ProductDetailPage() {
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
   const [photo,setPhoto]=useState(0);
-  const [sharingLocation,setSharingLocation]=useState(false);
+
 
   async function load(){
     setLoading(true);
@@ -35,26 +35,7 @@ export default function ProductDetailPage() {
   }
   useEffect(()=>{if(productId)load();},[productId]);
 
-  async function shareLocationWithShop(){
-    if(!product)return;
-    if(!navigator.geolocation){setError("Location is not available in this browser.");return;}
-    setSharingLocation(true);setError("");
-    navigator.geolocation.getCurrentPosition(async position=>{
-      try{
-        const conversation=await fetch("/api/conversations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({business_id:product.business_id,product_id:product.id})});
-        if(conversation.status===401){window.location.assign("/auth/sign-in?next="+encodeURIComponent("/product/"+productId));return;}
-        const conv=await conversation.json();
-        if(!conversation.ok||!conv.conversation_id)throw new Error(conv.error||"Could not open chat with this shop.");
-        const lat=position.coords.latitude, lng=position.coords.longitude;
-        const mapUrl="https://www.google.com/maps?q="+lat+","+lng;
-        const message="📍 I have chosen to share my current location with you: "+mapUrl;
-        const sent=await fetch("/api/conversations/"+conv.conversation_id+"/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({body:message})});
-        const data=await sent.json();
-        if(!sent.ok)throw new Error(data.error||"Could not share your location.");
-        window.location.assign("/messages");
-      }catch(e){setError(e instanceof Error?e.message:"Could not share your location.");setSharingLocation(false);}
-    },e=>{setError(e.code===1?"Location permission was denied. No location was shared.":"Could not get your location. Please try again.");setSharingLocation(false);},{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
-  }
+
 
   async function submitReview(e:FormEvent){
     e.preventDefault();setSaving(true);setError("");setNotice("");
@@ -87,7 +68,7 @@ export default function ProductDetailPage() {
           <div className="product-detail-price">{money(product.price_kes)} {product.old_price_kes&&<del>{money(product.old_price_kes)}</del>}</div>
           <p>{product.description||"Contact the shop for more product information."}</p>
           <div className="product-stock">{product.stock_quantity>0?"✓ In stock":"Currently out of stock"}</div>
-          <div className="product-shop-card"><b>{product.business_name}</b><span>{product.town}, {product.county}</span>{product.verification_status==="verified"&&<small>✓ Agent-verified business</small>}{product.phone&&<a href={"tel:"+product.phone}>Call shop</a>}<button className="primary-btn" onClick={async()=>{const r=await fetch("/api/conversations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({business_id:product.business_id,product_id:product.id})});if(r.status===401){window.location.assign("/auth/sign-in");return;}if(r.ok)window.location.assign("/messages");else window.alert("Could not start a chat. Please try again.");}}>Chat with seller</button><button className="outline-btn" type="button" disabled={sharingLocation} onClick={shareLocationWithShop}>{sharingLocation?"Getting your location…":"⌖ Share my location with this shop"}</button><small>Your location is only sent when you tap this button and allow browser access.</small></div>
+          <div className="product-shop-card"><b>{product.business_name}</b><span>{product.town}, {product.county}</span>{product.verification_status==="verified"&&<small>✓ Agent-verified business</small>}{product.phone&&<a href={"tel:"+product.phone}>Call shop</a>}<button className="primary-btn" onClick={async()=>{const r=await fetch("/api/conversations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({business_id:product.business_id,product_id:product.id})});if(r.status===401){window.location.assign("/auth/sign-in");return;}if(r.ok)window.location.assign("/messages");else window.alert("Could not start a chat. Please try again.");}}>Chat with seller</button><a className="outline-btn" href={product.latitude!==null&&product.longitude!==null?`https://www.google.com/maps/search/?api=1&query=${product.latitude},${product.longitude}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([product.business_name,product.town,product.county,"Kenya"].filter(Boolean).join(", "))}`} target="_blank" rel="noopener noreferrer">⌖ Locate shop</a><small>Opens the shop location in Google Maps.</small></div>
         </div>
       </div>
       <section className="product-reviews-section">
