@@ -133,3 +133,22 @@ button.conversation.active{background:#f0f6f0}
 .bubble a{color:inherit;text-decoration:underline;font-weight:800}.bubble a:hover{opacity:.8}.product-shop-card>small{line-height:1.5}
 .shop-actions{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:130px}.shop-actions .text-btn{font-size:11px}@media(max-width:620px){.shop-actions{width:100%;flex-direction:row;flex-wrap:wrap}.shop-actions>*{flex:1}}
 .vendor-access-locked{margin:12px 0 18px;padding:16px;border:1px solid #e4b66a;border-radius:12px;background:#fff8eb;color:#704b12}.vendor-access-locked b{display:block;font-size:15px}.vendor-access-locked p{margin:7px 0;font-size:13px;line-height:1.55}.vendor-access-locked small{font-size:12px;color:#805f2b}
+
+
+/* Product editing, daily posting meter and transparent discount pricing */
+.daily-post-meter{display:grid;gap:8px;padding:13px 14px;margin:10px 0 16px;background:#f2f7f2;border:1px solid #d6e5d8;border-radius:10px}
+.daily-post-meter>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px}
+.daily-post-meter strong{font-size:14px;color:var(--green);font-weight:800}
+.daily-post-meter small{font-size:10px;color:var(--muted);line-height:1.5}
+.daily-post-track{height:8px;border-radius:20px;background:#dfe9e0;overflow:hidden}
+.daily-post-track i{display:block;height:100%;border-radius:20px;background:var(--green);transition:width .2s ease}
+.discount-preview{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border:1px solid #cce6d4;background:#f0f8f1;border-radius:9px;color:#17613f;font-size:11px}
+.discount-preview>strong{font-size:13px}
+.discount-preview del{font-size:10px;color:#77857b;font-weight:500;margin-left:5px}
+.product-info>strong del{font-size:11px;color:var(--muted);font-weight:500;margin-left:6px}
+.product-discount-badge,.detail-discount-badge{display:inline-flex;width:max-content;background:#fff0ed;color:#ad3e2f;border:1px solid #f1c9c2;border-radius:20px;padding:4px 7px;font-size:9px;font-weight:800}
+.detail-discount-badge{margin:9px 0 0;vertical-align:middle;font-size:10px}
+.inventory-product-copy{min-width:0;flex:1}
+.inventory-product-copy b{display:block}
+.inventory-product-copy small{display:block;white-space:normal}
+@media(max-width:620px){.inventory-row{flex-wrap:wrap;justify-content:flex-start}.inventory-product-copy{flex:1 1 55%}.inventory-row button{font-size:10px;padding:7px 9px}.discount-preview{align-items:flex-start;flex-wrap:wrap}}
