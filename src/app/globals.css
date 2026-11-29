@@ -132,3 +132,4 @@ button.conversation.active{background:#f0f6f0}
 
 .bubble a{color:inherit;text-decoration:underline;font-weight:800}.bubble a:hover{opacity:.8}.product-shop-card>small{line-height:1.5}
 .shop-actions{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:130px}.shop-actions .text-btn{font-size:11px}@media(max-width:620px){.shop-actions{width:100%;flex-direction:row;flex-wrap:wrap}.shop-actions>*{flex:1}}
+.vendor-access-locked{margin:12px 0 18px;padding:16px;border:1px solid #e4b66a;border-radius:12px;background:#fff8eb;color:#704b12}.vendor-access-locked b{display:block;font-size:15px}.vendor-access-locked p{margin:7px 0;font-size:13px;line-height:1.55}.vendor-access-locked small{font-size:12px;color:#805f2b}
