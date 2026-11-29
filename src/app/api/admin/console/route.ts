@@ -27,6 +27,16 @@ export async function GET(){
     FROM businesses b LEFT JOIN app_users u ON u.id=b.owner_user_id
     LEFT JOIN LATERAL (SELECT * FROM subscriptions WHERE business_id=b.id ORDER BY created_at DESC LIMIT 1) s ON true
     LEFT JOIN plans p ON p.id=s.plan_id ORDER BY b.created_at DESC LIMIT 150`),
+   db.query(`SELECT b.id,b.name,b.phone,b.county,b.town,b.address,b.status,b.verification_status,b.created_at,u.full_name AS owner_name,u.email AS owner_email,
+    s.status AS subscription_status,s.expires_at,p.name AS plan_name,s.plan_id,b.suspension_reason,
+    EXISTS(SELECT 1 FROM subscriptions sx WHERE sx.business_id=b.id AND sx.status='active' AND sx.expires_at>now()) AS subscription_active,
+    lp.status AS last_payment_status,lp.amount_kes AS last_payment_amount,lp.created_at AS last_payment_at
+    FROM businesses b LEFT JOIN app_users u ON u.id=b.owner_user_id
+    LEFT JOIN LATERAL (SELECT * FROM subscriptions WHERE business_id=b.id ORDER BY created_at DESC LIMIT 1) s ON true
+    LEFT JOIN plans p ON p.id=s.plan_id
+    LEFT JOIN LATERAL (SELECT status,amount_kes,created_at FROM payments WHERE business_id=b.id ORDER BY created_at DESC LIMIT 1) lp ON true
+    WHERE NOT EXISTS(SELECT 1 FROM subscriptions sx WHERE sx.business_id=b.id AND sx.status='active' AND sx.expires_at>now())
+    ORDER BY b.created_at DESC LIMIT 500`),
    db.query(`SELECT u.id,u.full_name,u.email,u.phone,u.status,u.created_at,COALESCE(array_agg(DISTINCT ur.role) FILTER(WHERE ur.role IS NOT NULL),'{}') AS roles
     FROM app_users u LEFT JOIN user_roles ur ON ur.user_id=u.id GROUP BY u.id ORDER BY u.created_at DESC LIMIT 150`),
    db.query(`SELECT p.id,p.title,p.price_kes,p.status,p.created_at,b.name AS business_name FROM products p JOIN businesses b ON b.id=p.business_id ORDER BY p.created_at DESC LIMIT 150`),
@@ -60,7 +70,7 @@ export async function GET(){
    db.query(`SELECT c.name,count(p.id)::int AS listings FROM categories c LEFT JOIN products p ON p.category_id=c.id GROUP BY c.id ORDER BY listings DESC LIMIT 10`),
    db.query(`SELECT id,name,town,county,ST_Y(location::geometry) AS lat,ST_X(location::geometry) AS lng FROM businesses WHERE location IS NOT NULL ORDER BY created_at DESC LIMIT 200`)
   ]);
-  const keys=["stats","businesses","users","products","services","payments","plans","promos","agents","commissions","payouts","contracts","templates","reports","categories","settings","auditLogs","reportedChats","activePlans","monthlyRevenue","topAgents","topCategories","businessMap"];
+  const keys=["stats","businesses","unpaidBusinesses","users","products","services","payments","plans","promos","agents","commissions","payouts","contracts","templates","reports","categories","settings","auditLogs","reportedChats","activePlans","monthlyRevenue","topAgents","topCategories","businessMap"];
   const data:Record<string,unknown>={};queries.forEach((q,i)=>data[keys[i]]=i===0?q.rows[0]:q.rows);
   return NextResponse.json(data);
  }catch(e){console.error("Admin console load failed",e);return fail("Could not load the admin workspace. Check database schema and try again.",500);}
