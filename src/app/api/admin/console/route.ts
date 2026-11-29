@@ -99,7 +99,7 @@ export async function POST(request:NextRequest){
    const {contract_type,title,body:contractBody,agent_id,business_id,template_id,recipient_name,recipient_email,recipient_phone}=body;
    if(!["agent","business"].includes(contract_type)||!String(title||"").trim()||!String(contractBody||"").trim()||String(recipient_name||"").trim().length<2)return fail("Choose a contract type, title, terms and the recipient’s full name.");
    if(template_id){const template=await db.query("SELECT id,contract_type FROM contract_templates WHERE id=$1 AND is_active=true",[template_id]);if(!template.rowCount||template.rows[0].contract_type!==contract_type)return fail("Choose an active template matching the contract type.");}
-   const reference="BP-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+crypto.randomUUID().slice(0,6).toUpperCase();
+   const reference="BP-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+randomBytes(3).toString("hex").toUpperCase();
    result=await db.query("INSERT INTO contracts(contract_type,template_id,title,body,agent_id,business_id,status,created_by_user_id,contract_reference,recipient_name,recipient_email,recipient_phone,recipient_details) VALUES($1,$2,$3,$4,$5,$6,'draft',$7,$8,$9,$10,$11,$12::jsonb) RETURNING *",[contract_type,template_id||null,String(title).trim(),String(contractBody),agent_id||null,business_id||null,auth.user.id,reference,String(recipient_name||"").trim()||null,String(recipient_email||"").trim()||null,String(recipient_phone||"").trim()||null,JSON.stringify({recipient_name:String(recipient_name||"").trim(),recipient_email:String(recipient_email||"").trim(),recipient_phone:String(recipient_phone||"").trim()})]);
   }else if(action==="template_create"){
    const {name,contract_type,body:templateBody}=body;
@@ -112,7 +112,7 @@ export async function POST(request:NextRequest){
   if(!result?.rowCount)return fail("The requested record could not be found.",404);
   await db.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,$2,$3,$4,$5::jsonb)",[auth.user.id,"admin."+action,action.split("_")[0],result.rows[0].id||null,JSON.stringify({action})]);
   return NextResponse.json({record:result.rows[0]},{status:201});
- }catch(e){console.error("Admin create failed",e);return fail("Could not save this item. Check for duplicate codes or invalid values.",500);}
+ }catch(e){console.error("Admin create failed",e);const detail=e instanceof Error?e.message:"Unknown database error";return fail(action==="contract_create"?`Could not save contract: ${detail}`:"Could not save this item. Check for duplicate codes or invalid values.",500);}
 }
 
 export async function PATCH(request:NextRequest){
