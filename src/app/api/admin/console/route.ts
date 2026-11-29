@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {db} from "@/lib/db";
 import {currentUser} from "@/lib/session";
+import {createHash,randomBytes} from "node:crypto";
 
 async function adminUser(){const user=await currentUser();if(!user)return {error:"Sign in required",status:401 as const};if(!user.roles.includes("admin"))return {error:"Administrator access required",status:403 as const};return {user};}
 const fail=(message:string,status=400)=>NextResponse.json({error:message},{status});
@@ -186,6 +187,17 @@ export async function PATCH(request:NextRequest){
    case "payout_status":
     if(!["pending","approved","paid","rejected"].includes(status))return fail("Invalid payout status.");
     result=await db.query("UPDATE commission_payouts SET status=$1,paid_at=CASE WHEN $1='paid' THEN now() ELSE paid_at END WHERE id=$2 RETURNING id,status,paid_at",[status,id]);break;
+   case "contract_send": {
+    const contract=await db.query("SELECT id,status,recipient_name,recipient_email,recipient_phone FROM contracts WHERE id=$1",[id]);
+    if(!contract.rowCount)return fail("Contract not found.",404);
+    if(["director_signed","signed","completed","void","rejected"].includes(contract.rows[0].status))return fail("This contract can no longer be sent for recipient signature.",409);
+    if(!contract.rows[0].recipient_name)return fail("Add the recipient's full name before creating a signing link.");
+    const token=randomBytes(32).toString("hex");
+    const tokenHash=createHash("sha256").update(token).digest("hex");
+    result=await db.query("UPDATE contracts SET status='sent',invite_token_hash=$1,invite_expires_at=now()+interval '14 days',invite_sent_at=now(),updated_at=now() WHERE id=$2 RETURNING id,status,contract_reference,recipient_name,recipient_email,recipient_phone,invite_expires_at",[tokenHash,id]);
+    result.rows[0].signing_token=token;
+    break;
+   }
    case "contract_director_sign": {
     const signatureData=String(body.signature_data||"");
     if(!signatureData.startsWith("data:image/png;base64,")||!/^[A-Za-z0-9+/=]+$/.test(signatureData.slice(22))||signatureData.length>700000)return fail("A valid Director signature image is required (maximum 500 KB).");
