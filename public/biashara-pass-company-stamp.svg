@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="460" viewBox="0 0 640 460" role="img" aria-labelledby="title desc">
+  <title id="title">Biashara Pass Kenya official company stamp template</title>
+  <desc id="desc">Blue circular company stamp. The date is a replaceable field and must only be rendered after the Director signs a contract.</desc>
+  <g fill="none" stroke="#245B9B">
+    <ellipse cx="320" cy="230" rx="276" ry="188" stroke-width="9"/>
+    <ellipse cx="320" cy="230" rx="254" ry="166" stroke-width="4"/>
+    <path d="M150 190H490M150 286H490" stroke-width="4"/>
+  </g>
+  <g fill="#245B9B" text-anchor="middle" font-family="Arial,Helvetica,sans-serif">
+    <text x="320" y="135" font-size="42" font-weight="700" letter-spacing="3">BIASHARA PASS</text>
+    <text x="320" y="174" font-size="27" font-weight="700" letter-spacing="8">KENYA</text>
+    <text x="320" y="238" font-size="43" font-weight="700" letter-spacing="4">OFFICIAL</text>
+    <text x="320" y="273" font-size="25" font-weight="700" letter-spacing="3">COMPANY STAMP</text>
+    <text x="320" y="333" font-size="25" font-weight="700">DATE: DD / MM / YYYY</text>
+  </g>
+</svg>
