@@ -152,3 +152,33 @@ button.conversation.active{background:#f0f6f0}
 .inventory-product-copy b{display:block}
 .inventory-product-copy small{display:block;white-space:normal}
 @media(max-width:620px){.inventory-row{flex-wrap:wrap;justify-content:flex-start}.inventory-product-copy{flex:1 1 55%}.inventory-row button{font-size:10px;padding:7px 9px}.discount-preview{align-items:flex-start;flex-wrap:wrap}}
+
+
+.public-contract-shell{min-height:100vh;background:#f1f5f9;padding:32px 16px;color:#172033}
+.public-contract-card{max-width:900px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:clamp(20px,4vw,48px);box-shadow:0 12px 40px rgba(15,23,42,.08)}
+.public-contract-header{display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid #1e3a8a;padding-bottom:14px;color:#1e3a8a;font-weight:800;letter-spacing:.08em}
+.public-contract-header small{font-weight:600;letter-spacing:normal;color:#64748b}
+.public-contract-card h1{font-size:clamp(25px,4vw,36px);margin:28px 0 8px;color:#0f172a}
+.public-contract-meta{font-size:12px;letter-spacing:.1em;color:#64748b;font-weight:700}
+.public-contract-terms{white-space:pre-wrap;line-height:1.75;font-size:15px;color:#334155;margin:28px 0;padding:24px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px}
+.public-contract-sign-form{display:grid;gap:14px;border-top:1px solid #e2e8f0;padding-top:26px}
+.public-contract-sign-form h2{font-size:22px;margin:0;color:#0f172a}.public-contract-sign-form p{color:#475569;line-height:1.6}
+.public-contract-sign-form label{display:grid;gap:7px;font-weight:650;color:#334155}
+.public-contract-sign-form input:not([type=checkbox]){width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:12px;background:white;color:#0f172a}
+.public-primary,.public-secondary{border:0;border-radius:9px;padding:12px 18px;font-weight:700;cursor:pointer}
+.public-primary{background:#1d4ed8;color:#fff}.public-primary:disabled{opacity:.5;cursor:not-allowed}
+.public-secondary{background:#e2e8f0;color:#0f172a;justify-self:start}
+.public-accept{display:flex!important;align-items:flex-start;gap:10px!important;font-weight:500!important;line-height:1.5}
+.public-accept input{margin-top:4px}.public-contract-error{color:#b91c1c}
+.public-contract-confirm{padding:24px;border-radius:12px;background:#eff6ff;color:#1e3a8a;margin-top:24px}
+.public-contract-signatures{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:34px 0;align-items:end}
+.public-contract-signatures>div{border-top:1px solid #94a3b8;padding-top:12px;min-height:120px}
+.public-contract-signatures h3{font-size:12px;letter-spacing:.08em;color:#334155}
+.public-contract-signatures img{display:block;max-width:220px;max-height:100px;object-fit:contain;margin:10px 0}
+.public-contract-signatures small{display:block;color:#64748b}
+.public-company-stamp{grid-column:1/-1;display:flex;justify-content:flex-end;border:0!important;min-height:0!important}
+.public-company-stamp img{width:250px;max-height:180px}
+.public-print-actions{border-top:1px solid #e2e8f0;padding-top:22px;margin-top:22px}.public-print-actions p{font-size:13px;color:#64748b}
+.public-contract-footer{border-top:1px solid #e2e8f0;padding-top:16px;margin-top:32px;color:#64748b;font-size:12px}
+@media(max-width:600px){.public-contract-shell{padding:12px 8px}.public-contract-card{border-radius:12px}.public-contract-signatures{grid-template-columns:1fr}.public-company-stamp{grid-column:auto;justify-content:flex-start}}
+@media print{body{background:#fff!important}.public-contract-shell{padding:0;background:#fff}.public-contract-card{max-width:none;border:0;border-radius:0;box-shadow:none;padding:0}.public-print-actions{display:none}.public-contract-terms{background:#fff;border:0;padding:0}.public-contract-footer{margin-top:20px}}
