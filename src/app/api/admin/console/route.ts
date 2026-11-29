@@ -23,7 +23,7 @@ export async function GET(){
     (SELECT count(*)::int FROM subscriptions WHERE expires_at BETWEEN now() AND now()+interval '7 days' AND status='active') AS expiring_soon,
     (SELECT count(*)::int FROM businesses WHERE created_at>now()-interval '30 days') AS new_businesses_30d`),
    db.query(`SELECT b.id,b.name,b.phone,b.county,b.town,b.address,b.status,b.verification_status,b.created_at,u.full_name AS owner_name,u.email AS owner_email,
-    s.status AS subscription_status,s.expires_at,p.name AS plan_name
+    s.status AS subscription_status,s.expires_at,p.name AS plan_name,s.plan_id,b.suspension_reason
     FROM businesses b LEFT JOIN app_users u ON u.id=b.owner_user_id
     LEFT JOIN LATERAL (SELECT * FROM subscriptions WHERE business_id=b.id ORDER BY created_at DESC LIMIT 1) s ON true
     LEFT JOIN plans p ON p.id=s.plan_id ORDER BY b.created_at DESC LIMIT 150`),
@@ -121,11 +121,29 @@ export async function PATCH(request:NextRequest){
     if(!["approved","suspended","pending"].includes(status))return fail("Invalid agent status.");
     result=await db.query("UPDATE agents SET status=$1 WHERE id=$2 RETURNING id,status",[status,id]);break;
    case "business_status":
-    if(!["active","suspended","hidden"].includes(status))return fail("Invalid business status.");
-    result=await db.query("UPDATE businesses SET status=$1,updated_at=now() WHERE id=$2 RETURNING id,status",[status,id]);break;
+    if(status!=="suspended"&&status!=="hidden")return fail("Use payment approval to activate a business.");
+    result=await db.query("UPDATE businesses SET status=$1,suspension_reason=$2,suspended_at=CASE WHEN $1='suspended' THEN now() ELSE suspended_at END,suspended_by_user_id=CASE WHEN $1='suspended' THEN $3 ELSE suspended_by_user_id END,updated_at=now() WHERE id=$4 RETURNING id,status,suspension_reason",[status,String(body.reason||"Suspended by Admin").slice(0,1000),auth.user.id,id]);break;
+   case "business_approve_paid":{
+    const planId=String(body.plan_id||"");
+    const client=await db.connect();
+    try{
+     await client.query("BEGIN");
+     const business=await client.query("SELECT id,status FROM businesses WHERE id=$1 FOR UPDATE",[id]);
+     if(!business.rowCount){await client.query("ROLLBACK");return fail("Business not found.",404);}
+     if(business.rows[0].status==="suspended"){await client.query("ROLLBACK");return fail("This shop is suspended. Resolve the suspension before re-approval.",409);}
+     const plan=await client.query("SELECT id,name,price_kes,duration_days FROM plans WHERE id=$1 AND is_active=true",[planId]);
+     if(!plan.rowCount){await client.query("ROLLBACK");return fail("Choose an active subscription plan.",400);}
+     const sub=await client.query("INSERT INTO subscriptions(business_id,plan_id,status,starts_at,expires_at) VALUES($1,$2,'active',now(),now()+($3::int * interval '1 day')) RETURNING id,expires_at",[id,planId,plan.rows[0].duration_days]);
+     await client.query("INSERT INTO payments(business_id,subscription_id,provider,amount_kes,status,provider_reference) VALUES($1,$2,'manual_admin',$3,'paid',$4)",[id,sub.rows[0].id,plan.rows[0].price_kes,"ADMIN-"+crypto.randomUUID()]);
+     result=await client.query("UPDATE businesses SET status='active',verification_status='verified',suspension_reason=NULL,suspended_at=NULL,suspended_by_user_id=NULL,updated_at=now() WHERE id=$1 RETURNING id,status,verification_status",[id]);
+     await client.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,'admin.business_approve_paid','business',$2,$3::jsonb)",[auth.user.id,id,JSON.stringify({plan_id:planId,plan_name:plan.rows[0].name,subscription_id:sub.rows[0].id,expires_at:sub.rows[0].expires_at,recorded_payment:plan.rows[0].price_kes})]);
+     await client.query("COMMIT");
+    }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
+    break;
+   }
    case "business_verification":
     if(!["verified","rejected","pending"].includes(status))return fail("Invalid verification status.");
-    result=await db.query("UPDATE businesses SET verification_status=$1,status=CASE WHEN $1='verified' THEN 'active' WHEN $1='rejected' THEN 'hidden' ELSE 'pending' END,updated_at=now() WHERE id=$2 RETURNING id,verification_status,status",[status,id]);break;
+    result=await db.query("UPDATE businesses SET verification_status=$1,status=CASE WHEN $1='rejected' THEN 'hidden' WHEN $1='pending' AND status='hidden' THEN 'pending' ELSE status END,updated_at=now() WHERE id=$2 RETURNING id,verification_status,status",[status,id]);break;
    case "user_status":
     if(!["active","suspended","disabled"].includes(status))return fail("Invalid user status.");
     result=await db.query("UPDATE app_users SET status=$1,updated_at=now() WHERE id=$2 RETURNING id,status",[status,id]);break;
