@@ -51,7 +51,7 @@ export async function GET(){
     FROM agents a JOIN app_users u ON u.id=a.user_id ORDER BY a.created_at DESC LIMIT 100`),
    db.query(`SELECT c.id,c.agent_id,c.business_id,c.amount_kes,c.status,c.created_at,u.full_name AS agent_name,b.name AS business_name FROM agent_commissions c LEFT JOIN agents a ON a.id=c.agent_id LEFT JOIN app_users u ON u.id=a.user_id LEFT JOIN businesses b ON b.id=c.business_id ORDER BY c.created_at DESC LIMIT 150`),
    db.query(`SELECT p.id,p.agent_id,p.amount_kes,p.payout_reference,p.status,p.created_at,p.paid_at,u.full_name AS agent_name FROM commission_payouts p LEFT JOIN agents a ON a.id=p.agent_id LEFT JOIN app_users u ON u.id=a.user_id ORDER BY p.created_at DESC LIMIT 100`),
-   db.query(`SELECT c.id,c.contract_type,c.title,c.status,c.created_at,c.signed_at,u.full_name AS agent_name,b.name AS business_name FROM contracts c LEFT JOIN agents a ON a.id=c.agent_id LEFT JOIN app_users u ON u.id=a.user_id LEFT JOIN businesses b ON b.id=c.business_id ORDER BY c.created_at DESC LIMIT 100`),
+   db.query(`SELECT c.id,c.contract_reference,c.contract_type,c.title,c.status,c.recipient_name,c.recipient_email,c.agent_signed_at,c.director_signed_at,c.stamp_applied_at,c.created_at,c.signed_at,u.full_name AS agent_name,b.name AS business_name FROM contracts c LEFT JOIN agents a ON a.id=c.agent_id LEFT JOIN app_users u ON u.id=a.user_id LEFT JOIN businesses b ON b.id=c.business_id ORDER BY c.created_at DESC LIMIT 100`),
    db.query(`SELECT id,name,contract_type,body,is_active,created_at FROM contract_templates ORDER BY created_at DESC LIMIT 100`),
    db.query(`SELECT r.id,r.target_type,r.target_id,r.reason,r.details,r.status,r.created_at,u.full_name AS reporter_name FROM reports r LEFT JOIN app_users u ON u.id=r.reporter_user_id ORDER BY CASE WHEN r.status='open' THEN 0 ELSE 1 END,r.created_at DESC LIMIT 150`),
    db.query(`SELECT id,name,slug,is_active,sort_order FROM categories ORDER BY sort_order,name LIMIT 150`),
@@ -185,7 +185,7 @@ export async function PATCH(request:NextRequest){
     if(!["pending","approved","paid","rejected"].includes(status))return fail("Invalid payout status.");
     result=await db.query("UPDATE commission_payouts SET status=$1,paid_at=CASE WHEN $1='paid' THEN now() ELSE paid_at END WHERE id=$2 RETURNING id,status,paid_at",[status,id]);break;
    case "contract_status":
-    if(!["draft","sent","active","expired","terminated"].includes(status))return fail("Invalid contract status.");
+    if(!["draft","sent","agent_signed","awaiting_admin","director_signed","signed","completed","rejected","expired","void"].includes(status))return fail("Invalid contract status.");
     result=await db.query("UPDATE contracts SET status=$1,updated_at=now() WHERE id=$2 RETURNING id,status",[status,id]);break;
    case "template_status":
     result=await db.query("UPDATE contract_templates SET is_active=$1 WHERE id=$2 RETURNING id,is_active",[status==="active",id]);break;
