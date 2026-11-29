@@ -147,7 +147,7 @@ export default function BusinessRegisterPage() {
         </div>
         {error && <div className="auth-error" role="alert">{error}</div>}
         <button className="primary-btn" disabled={busy || checkingSession}>
-          {checkingSession ? "Checking account…" : busy ? "Submitting registration…" : "Create account and register business"}
+          {checkingSession ? "Checking account…" : busy ? "Submitting registration…" : existingAccount ? "Submit business registration" : "Create account and register business"}
         </button>
         <small>Already have an account? <Link href="/business/login">Business owner sign in</Link></small>
         <small>Need a regular customer account? <Link href="/auth/sign-up">Create customer account</Link></small>
