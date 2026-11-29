@@ -16,7 +16,7 @@ const columns:Record<string,{key:string;label:string}[]> = {
  businesses:[{key:"name",label:"Business"},{key:"owner_name",label:"Owner"},{key:"owner_email",label:"Owner email"},{key:"phone",label:"Business phone"},{key:"town",label:"Town"},{key:"status",label:"Listing status"},{key:"verification_status",label:"Verification"},{key:"plan_name",label:"Plan"},{key:"subscription_status",label:"Subscription"}],
  products:[{key:"title",label:"Product"},{key:"business_name",label:"Business"},{key:"price_kes",label:"Price"},{key:"status",label:"Status"}],
  services:[{key:"name",label:"Service"},{key:"business_name",label:"Business"},{key:"price_from_kes",label:"From"},{key:"status",label:"Status"}],
- users:[{key:"full_name",label:"Customer"},{key:"email",label:"Email"},{key:"phone",label:"Phone"},{key:"roles",label:"Roles"},{key:"status",label:"Account"}],
+ users:[{key:"full_name",label:"Account owner"},{key:"email",label:"Email"},{key:"phone",label:"Phone"},{key:"roles",label:"Roles"},{key:"status",label:"Account"}],
  agents:[{key:"full_name",label:"Agent"},{key:"email",label:"Email"},{key:"county",label:"County"},{key:"town",label:"Town"},{key:"businesses_registered",label:"Shops registered"},{key:"status",label:"Status"},{key:"pending_commission",label:"Pending"}],
  payments:[{key:"business_name",label:"Business"},{key:"provider",label:"Provider"},{key:"provider_reference",label:"Reference"},{key:"amount_kes",label:"Amount"},{key:"phone",label:"Phone"},{key:"status",label:"Status"},{key:"created_at",label:"Date"}],
  plans:[{key:"name",label:"Plan"},{key:"price_kes",label:"Price"},{key:"duration_days",label:"Days"},{key:"product_limit",label:"Product limit"},{key:"subscriptions",label:"Subscriptions"},{key:"is_active",label:"Active"}],
