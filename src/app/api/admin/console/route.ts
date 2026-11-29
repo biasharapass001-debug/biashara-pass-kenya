@@ -70,7 +70,7 @@ export async function GET(){
    db.query(`SELECT c.name,count(p.id)::int AS listings FROM categories c LEFT JOIN products p ON p.category_id=c.id GROUP BY c.id ORDER BY listings DESC LIMIT 10`),
    db.query(`SELECT id,name,town,county,ST_Y(location::geometry) AS lat,ST_X(location::geometry) AS lng FROM businesses WHERE location IS NOT NULL ORDER BY created_at DESC LIMIT 200`)
   ]);
-  const keys=["stats","businesses","unpaidBusinesses","users","products","services","payments","plans","promos","agents","commissions","payouts","contracts","templates","reports","categories","settings","auditLogs","reportedChats","activePlans","monthlyRevenue","topAgents","topCategories","businessMap"];
+  const keys=["stats","businesses","unpaidBusinesses","users","products","services","payments","plans","promos","agents","commissions","payouts","contracts","templates","reports","categories","settings","auditLogs","reviews","reportedChats","activePlans","monthlyRevenue","topAgents","topCategories","businessMap"];
   const data:Record<string,unknown>={};queries.forEach((q,i)=>data[keys[i]]=i===0?q.rows[0]:q.rows);
   return NextResponse.json(data);
  }catch(e){console.error("Admin console load failed",e);return fail("Could not load the admin workspace. Check database schema and try again.",500);}
