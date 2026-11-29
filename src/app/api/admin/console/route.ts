@@ -188,7 +188,7 @@ export async function PATCH(request:NextRequest){
     result=await db.query("UPDATE commission_payouts SET status=$1,paid_at=CASE WHEN $1='paid' THEN now() ELSE paid_at END WHERE id=$2 RETURNING id,status,paid_at",[status,id]);break;
    case "contract_director_sign": {
     const signatureData=String(body.signature_data||"");
-    if(!/^data:image\\/png;base64,[A-Za-z0-9+/=]+$/.test(signatureData)||signatureData.length>700000)return fail("A valid Director signature image is required (maximum 500 KB).");
+    if(!signatureData.startsWith("data:image/png;base64,")||!/^[A-Za-z0-9+/=]+$/.test(signatureData.slice(22))||signatureData.length>700000)return fail("A valid Director signature image is required (maximum 500 KB).");
     const existing=await db.query("SELECT id,status,agent_signed_at,director_signed_at FROM contracts WHERE id=$1",[id]);
     if(!existing.rowCount)return fail("Contract not found.",404);
     if(!existing.rows[0].agent_signed_at||!["agent_signed","awaiting_admin","signed"].includes(existing.rows[0].status))return fail("The recipient must sign and submit the contract before the Director can sign it.",409);
