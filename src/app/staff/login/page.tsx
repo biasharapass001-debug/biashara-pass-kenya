@@ -43,7 +43,7 @@ export default function StaffLoginPage() {
         </label>
         {error && <div className="auth-error" role="alert">{error}</div>}
         <button className="primary-btn" disabled={busy}>{busy ? "Checking account…" : "Sign in to staff portal"}</button>
-        <small>Access is only available to accounts approved as an agent or assigned the Super Admin role.</small>
+        <small>Access is only available to accounts approved as an agent or assigned the Admin role.</small>
         <small><Link href="/auth/sign-in">Business owner sign in</Link> · <Link href="/">Back to Biashara Pass</Link></small>
       </form>
     </main>
