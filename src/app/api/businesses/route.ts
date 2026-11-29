@@ -20,6 +20,8 @@ export async function POST(request: NextRequest) {
   const phone = String(body.phone || "").trim();
   const address = String(body.address || "").trim();
   const description = String(body.description || "").trim();
+  const latitude = body.latitude == null ? null : Number(body.latitude);
+  const longitude = body.longitude == null ? null : Number(body.longitude);
 
   if (name.length < 2 || name.length > 120 || !county || county.length > 80 || !town || town.length > 100 || phone.length < 7 || phone.length > 30) {
     return NextResponse.json({ error: "Enter a business name, county, town and valid contact phone." }, { status: 400 });
