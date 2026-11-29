@@ -31,9 +31,9 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{token:s
   if(fullName.length<2)return fail("Enter your full legal name.");
   if(!signatureOk(signature))return fail("Please provide a valid signature image (maximum 500 KB).");
   if(body.accept_terms!==true)return fail("You must confirm that you have read and accepted the agreement.");
-  const result=await db.query(`UPDATE contracts SET status='awaiting_admin',recipient_name=$1,
-    recipient_phone=COALESCE(NULLIF($2,''),recipient_phone),
-    recipient_details=COALESCE(recipient_details,'{}'::jsonb)||jsonb_build_object('signed_full_name',$1,'signed_phone',$2),
+  const result=await db.query(`UPDATE contracts SET status='awaiting_admin',recipient_name=$1::text,
+    recipient_phone=COALESCE(NULLIF($2::text,''),recipient_phone),
+    recipient_details=COALESCE(recipient_details,'{}'::jsonb)||jsonb_build_object('signed_full_name',$1::text,'signed_phone',$2::text),
     agent_signature_key=$3,agent_signed_at=now(),updated_at=now()
     WHERE invite_token_hash=$4 AND status='sent' AND invite_expires_at>now() AND agent_signed_at IS NULL
     RETURNING id,contract_reference,status,agent_signed_at`,[fullName,phone,signature,hash(token)]);
