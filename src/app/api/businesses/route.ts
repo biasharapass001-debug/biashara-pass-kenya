@@ -30,6 +30,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Pin your business location on the map before submitting." }, { status: 400 });
   }
 
+  const suspended=await db.query("SELECT id FROM businesses WHERE owner_user_id=$1 AND status='suspended' LIMIT 1",[user.id]);
+  if(suspended.rowCount)return NextResponse.json({error:"Your existing shop is suspended. Contact Biashara Pass Admin before registering another business."},{status:403});
+
   const slugBase = name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "business";
   const client = await db.connect();
 
