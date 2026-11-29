@@ -6,7 +6,7 @@ async function adminUser(){const user=await currentUser();if(!user)return {error
 const fail=(message:string,status=400)=>NextResponse.json({error:message},{status});
 
 export async function GET(){
- const auth=await adminUser();if("error" in auth)return fail(auth.error,auth.status ?? 401);
+ const auth=await adminUser();if("error" in auth)return fail(auth.error ?? "Administrator access required",auth.status ?? 401);
  try{
   const queries=await Promise.all([
    db.query(`SELECT (SELECT count(*)::int FROM app_users) AS customers,
@@ -66,7 +66,7 @@ export async function GET(){
 }
 
 export async function POST(request:NextRequest){
- const auth=await adminUser();if("error" in auth)return fail(auth.error,auth.status ?? 401);
+ const auth=await adminUser();if("error" in auth)return fail(auth.error ?? "Administrator access required",auth.status ?? 401);
  try{
   const body=await request.json(),action=String(body.action||"");
   let result;
@@ -102,7 +102,7 @@ export async function POST(request:NextRequest){
 }
 
 export async function PATCH(request:NextRequest){
- const auth=await adminUser();if("error" in auth)return fail(auth.error,auth.status ?? 401);
+ const auth=await adminUser();if("error" in auth)return fail(auth.error ?? "Administrator access required",auth.status ?? 401);
  try{
   const body=await request.json(),action=String(body.action||""),id=String(body.id||""),status=String(body.status||"");
   if(!id)return fail("Record ID is required.");
