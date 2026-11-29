@@ -136,11 +136,15 @@ export async function PATCH(request:NextRequest){
    case "business_unsuspend":
     result=await db.query("UPDATE businesses b SET status=CASE WHEN b.verification_status='verified' AND EXISTS(SELECT 1 FROM subscriptions s WHERE s.business_id=b.id AND s.status='active' AND s.expires_at>now()) THEN 'active' ELSE 'pending' END,suspension_reason=NULL,suspended_at=NULL,suspended_by_user_id=NULL,updated_at=now() WHERE b.id=$1 AND b.status='suspended' RETURNING id,status",[id]);break;
    case "business_approve_paid":{
-    const planId=String(body.plan_id||"");
+    const planId=String(body.plan_id||""),amount=Number(body.amount_kes),method=String(body.payment_method||"").toLowerCase();
+    const paymentReference=String(body.payment_reference||"").trim().slice(0,180);
+    const paymentNotes=String(body.payment_notes||"").trim().slice(0,1000);
+    if(!Number.isFinite(amount)||amount<=0)return fail("Enter the amount actually received in KES.");
+    if(!["mpesa","cash","bank","other"].includes(method))return fail("Choose how the payment was received.");
     const client=await db.connect();
     try{
      await client.query("BEGIN");
-     const business=await client.query("SELECT id,status,verification_status FROM businesses WHERE id=$1 FOR UPDATE",[id]);
+     const business=await client.query("SELECT id,name,status,verification_status FROM businesses WHERE id=$1 FOR UPDATE",[id]);
      if(!business.rowCount){await client.query("ROLLBACK");return fail("Business not found.",404);}
      if(business.rows[0].status==="suspended"){await client.query("ROLLBACK");return fail("This shop is suspended. Resolve the suspension before re-approval.",409);}
      if(business.rows[0].verification_status!=="verified"){await client.query("ROLLBACK");return fail("Verify the physical business first, then confirm its subscription payment.",409);}
@@ -150,9 +154,10 @@ export async function PATCH(request:NextRequest){
      const startsAt=renewal.rows[0].starts_at;
      await client.query("UPDATE subscriptions SET status='expired' WHERE business_id=$1 AND status='active'",[id]);
      const sub=await client.query("INSERT INTO subscriptions(business_id,plan_id,status,starts_at,expires_at) VALUES($1,$2,'active',$3,$3+($4::int * interval '1 day')) RETURNING id,starts_at,expires_at",[id,planId,startsAt,plan.rows[0].duration_days]);
-     await client.query("INSERT INTO payments(business_id,subscription_id,provider,amount_kes,status,provider_reference) VALUES($1,$2,'manual_admin',$3,'paid',$4)",[id,sub.rows[0].id,plan.rows[0].price_kes,"ADMIN-"+crypto.randomUUID()]);
+     const reference=paymentReference||"ADMIN-"+crypto.randomUUID();
+     await client.query("INSERT INTO payments(business_id,subscription_id,provider,amount_kes,status,provider_reference) VALUES($1,$2,$3,$4,'paid',$5)",[id,sub.rows[0].id,"manual_"+method,amount,reference]);
      result=await client.query("UPDATE businesses SET status='active',suspension_reason=NULL,suspended_at=NULL,suspended_by_user_id=NULL,updated_at=now() WHERE id=$1 RETURNING id,status,verification_status",[id]);
-     await client.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,'admin.business_approve_paid','business',$2,$3::jsonb)",[auth.user.id,id,JSON.stringify({plan_id:planId,plan_name:plan.rows[0].name,subscription_id:sub.rows[0].id,starts_at:sub.rows[0].starts_at,expires_at:sub.rows[0].expires_at,recorded_payment:plan.rows[0].price_kes,provider:"manual_admin"})]);
+     await client.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,'admin.business_approve_paid','business',$2,$3::jsonb)",[auth.user.id,id,JSON.stringify({plan_id:planId,plan_name:plan.rows[0].name,plan_price_kes:plan.rows[0].price_kes,amount_received_kes:amount,payment_method:method,payment_reference:reference,payment_notes:paymentNotes,subscription_id:sub.rows[0].id,starts_at:sub.rows[0].starts_at,expires_at:sub.rows[0].expires_at,provider:"manual_"+method})]);
      await client.query("COMMIT");
     }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
     break;
