@@ -71,19 +71,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ bu
       return NextResponse.json({ error: "This shop has reached its limit of 100 new products today. You can edit existing products now or add new ones after midnight Kenya time.", daily_limit: 100, posts_used: 100 }, { status: 429 });
     }
 
-    const count = await client.query("SELECT count(*)::int AS total FROM products WHERE business_id=$1 AND status <> 'archived'", [businessId]);
-    const plan = await client.query(
-      `SELECT p.product_limit FROM subscriptions s JOIN plans p ON p.id=s.plan_id
-       WHERE s.business_id=$1 AND s.status='active' AND s.expires_at>now()
-       ORDER BY s.expires_at DESC LIMIT 1`, [businessId]
-    );
-    const cap = plan.rows[0]?.product_limit ?? 0;
-    if (count.rows[0].total >= cap) {
-      await client.query("ROLLBACK");
-      return NextResponse.json({ error: `Your current subscription listing limit is ${cap} products.` }, { status: 403 });
-    }
-
-    const slug = values.title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70) + "-" + Math.random().toString(36).slice(2, 6);
+    // The agreed product cap is 100 new posts per shop per Kenya calendar day; no lifetime plan listing cap is applied here.\n\n    const slug = values.title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70) + "-" + Math.random().toString(36).slice(2, 6);
     const result = await client.query(
       `INSERT INTO products(business_id,category_id,title,slug,description,price_kes,old_price_kes,stock_quantity,status)
        VALUES($1,$2,$3,$4,$5,$6,$7,$8,'draft') RETURNING *`,
