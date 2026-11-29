@@ -18,6 +18,10 @@ export default function BusinessRegisterPage() {
   const [town, setTown] = useState("");
   const [address, setAddress] = useState("");
   const [description, setDescription] = useState("");
+  const [latitude, setLatitude] = useState("");
+  const [longitude, setLongitude] = useState("");
+  const [locationError, setLocationError] = useState("");
+  const [locating, setLocating] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -38,6 +42,19 @@ export default function BusinessRegisterPage() {
       });
     return () => { active = false; };
   }, []);
+
+  function useCurrentLocation() {
+    if (!navigator.geolocation) { setLocationError("Your browser does not support location. Enter coordinates manually."); return; }
+    setLocating(true); setLocationError("");
+    navigator.geolocation.getCurrentPosition(position => {
+      setLatitude(position.coords.latitude.toFixed(6));
+      setLongitude(position.coords.longitude.toFixed(6));
+      setLocating(false);
+    }, error => {
+      setLocationError(error.code === 1 ? "Location permission was denied. Allow location access or enter coordinates manually." : "Could not get your location. Try again or enter coordinates manually.");
+      setLocating(false);
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -79,6 +96,8 @@ export default function BusinessRegisterPage() {
           town: town.trim(),
           address: address.trim(),
           description: description.trim(),
+          latitude: latitude === "" ? null : Number(latitude),
+          longitude: longitude === "" ? null : Number(longitude),
         }),
       });
       const result = await response.json();
@@ -142,6 +161,24 @@ export default function BusinessRegisterPage() {
         <label>About your business
           <textarea rows={4} maxLength={3000} value={description} onChange={event => setDescription(event.target.value)} />
         </label>
+        <section style={{ border: "1px solid #dce5dd", borderRadius: 14, padding: 16, display: "grid", gap: 12 }}>
+          <div>
+            <h3 style={{ margin: 0 }}>Pin your business location</h3>
+            <p style={{ margin: "6px 0 0", color: "#65736a", fontSize: 13 }}>Allow location access while you are at the shop, or enter its map coordinates. The pin helps customers find the physical business.</p>
+          </div>
+          <button type="button" className="outline-btn" onClick={useCurrentLocation} disabled={locating}>{locating ? "Getting location…" : "Use my current location"}</button>
+          <div className="form-grid">
+            <label>Latitude<input type="number" step="any" min="-90" max="90" required value={latitude} onChange={event => setLatitude(event.target.value)} placeholder="-0.3031" /></label>
+            <label>Longitude<input type="number" step="any" min="-180" max="180" required value={longitude} onChange={event => setLongitude(event.target.value)} placeholder="36.0800" /></label>
+          </div>
+          {latitude !== "" && longitude !== "" && Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude)) && Math.abs(Number(latitude)) <= 90 && Math.abs(Number(longitude)) <= 180 ? (
+            <div>
+              <iframe title="Business location pin preview" width="100%" height="260" style={{ border: 0, borderRadius: 10 }} loading="lazy" src={"https://www.openstreetmap.org/export/embed.html?bbox=" + (Number(longitude)-0.006) + "%2C" + (Number(latitude)-0.004) + "%2C" + (Number(longitude)+0.006) + "%2C" + (Number(latitude)+0.004) + "&layer=mapnik&marker=" + latitude + "%2C" + longitude} />
+              <a href={"https://www.openstreetmap.org/?mlat=" + latitude + "&mlon=" + longitude + "#map=17/" + latitude + "/" + longitude} target="_blank" rel="noreferrer" style={{ fontSize: 12 }}>View or refine this pin on OpenStreetMap</a>
+            </div>
+          ) : <p style={{ margin: 0, fontSize: 12, color: "#8a5b27" }}>A business location pin is required to submit registration.</p>}
+          {locationError && <div className="auth-error" role="alert">{locationError}</div>}
+        </section>
         <div className="notice">
           After submission, your shop will be marked <b>Pending verification</b>. The admin can see the owner, contact details and business information, and an authorised field agent can verify the physical shop. Product listings remain subject to shop verification.
         </div>
