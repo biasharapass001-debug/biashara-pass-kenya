@@ -8,7 +8,9 @@ export async function GET(request: NextRequest) {
   const category = request.nextUrl.searchParams.get("category")?.trim() ?? "";
   const verified = request.nextUrl.searchParams.get("verified") === "true";
   const latRaw=request.nextUrl.searchParams.get("lat"),lngRaw=request.nextUrl.searchParams.get("lng");
-  const lat=latRaw===null?null:Number(latRaw),lng=lngRaw===null?null:Number(lngRaw);
+  const parsedLat=latRaw===null?null:Number(latRaw),parsedLng=lngRaw===null?null:Number(lngRaw);
+  const validCoords=parsedLat!==null&&parsedLng!==null&&Number.isFinite(parsedLat)&&Number.isFinite(parsedLng)&&Math.abs(parsedLat)<=90&&Math.abs(parsedLng)<=180;
+  const lat=validCoords?parsedLat:null,lng=validCoords?parsedLng:null;
   const radius=Math.min(100,Math.max(1,Number(request.nextUrl.searchParams.get("radius")||10)));
   const limit = Math.min(Number(request.nextUrl.searchParams.get("limit") || 24), 60);
   const result = await db.query(
