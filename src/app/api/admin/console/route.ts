@@ -136,10 +136,13 @@ export async function PATCH(request:NextRequest){
      if(business.rows[0].verification_status!=="verified"){await client.query("ROLLBACK");return fail("Verify the physical business first, then confirm its subscription payment.",409);}
      const plan=await client.query("SELECT id,name,price_kes,duration_days FROM plans WHERE id=$1 AND is_active=true",[planId]);
      if(!plan.rowCount){await client.query("ROLLBACK");return fail("Choose an active subscription plan.",400);}
-     const sub=await client.query("INSERT INTO subscriptions(business_id,plan_id,status,starts_at,expires_at) VALUES($1,$2,'active',now(),now()+($3::int * interval '1 day')) RETURNING id,expires_at",[id,planId,plan.rows[0].duration_days]);
+     const renewal=await client.query("SELECT COALESCE(MAX(expires_at),now()) AS starts_at FROM subscriptions WHERE business_id=$1 AND status='active' AND expires_at>now()",[id]);
+     const startsAt=renewal.rows[0].starts_at;
+     await client.query("UPDATE subscriptions SET status='expired' WHERE business_id=$1 AND status='active'",[id]);
+     const sub=await client.query("INSERT INTO subscriptions(business_id,plan_id,status,starts_at,expires_at) VALUES($1,$2,'active',$3,$3+($4::int * interval '1 day')) RETURNING id,starts_at,expires_at",[id,planId,startsAt,plan.rows[0].duration_days]);
      await client.query("INSERT INTO payments(business_id,subscription_id,provider,amount_kes,status,provider_reference) VALUES($1,$2,'manual_admin',$3,'paid',$4)",[id,sub.rows[0].id,plan.rows[0].price_kes,"ADMIN-"+crypto.randomUUID()]);
      result=await client.query("UPDATE businesses SET status='active',suspension_reason=NULL,suspended_at=NULL,suspended_by_user_id=NULL,updated_at=now() WHERE id=$1 RETURNING id,status,verification_status",[id]);
-     await client.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,'admin.business_approve_paid','business',$2,$3::jsonb)",[auth.user.id,id,JSON.stringify({plan_id:planId,plan_name:plan.rows[0].name,subscription_id:sub.rows[0].id,expires_at:sub.rows[0].expires_at,recorded_payment:plan.rows[0].price_kes})]);
+     await client.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,'admin.business_approve_paid','business',$2,$3::jsonb)",[auth.user.id,id,JSON.stringify({plan_id:planId,plan_name:plan.rows[0].name,subscription_id:sub.rows[0].id,starts_at:sub.rows[0].starts_at,expires_at:sub.rows[0].expires_at,recorded_payment:plan.rows[0].price_kes,provider:"manual_admin"})]);
      await client.query("COMMIT");
     }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
     break;
@@ -182,7 +185,7 @@ export async function PATCH(request:NextRequest){
    default:return fail("Unknown admin update.");
   }
   if(!result?.rowCount)return fail("Record not found.",404);
-  await db.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,$2,$3,$4,$5::jsonb)",[auth.user.id,"admin."+action,action.split("_")[0],id,JSON.stringify({status})]);
+  await db.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,$2,$3,$4,$5::jsonb)",[auth.user.id,"admin."+action,action.split("_")[0],id,JSON.stringify({status,...(action==="business_status"?{reason:String(body.reason||"Suspended by Admin").slice(0,1000)}:{})})]);
   return NextResponse.json({record:result.rows[0]});
  }catch(e){console.error("Admin update failed",e);return fail("Could not update this record.",500);}
 }
