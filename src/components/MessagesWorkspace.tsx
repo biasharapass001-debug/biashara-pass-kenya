@@ -3,6 +3,7 @@ import { useCallback,useEffect,useState } from "react";
 
 type Conversation={id:string;business_id:string;business_name:string;product_title:string|null;last_message:string|null;unread_count:number};
 type Message={id:string;sender_user_id:string;body:string;created_at:string;read_at:string|null;is_mine:boolean};
+export default function MessageBody({body}:{body:string}){const match=body.match(/https:\/\/www\.google\.com\/maps\?q=[^\\s]+/);if(!match)return <>{body}</>;return <>{body.slice(0,match.index)}<a href={match[0]} target="_blank" rel="noreferrer">View shared location on map ↗</a>{body.slice((match.index||0)+match[0].length)}</>;}
 export default function MessagesWorkspace(){
  const [items,setItems]=useState<Conversation[]>([]),[active,setActive]=useState(""),[messages,setMessages]=useState<Message[]>([]),[text,setText]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const load=useCallback(async()=>{try{const r=await fetch("/api/conversations",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load conversations");setItems(d.conversations||[]);setActive(old=>old||d.conversations?.[0]?.id||"");}catch(e){setError(e instanceof Error?e.message:"Unable to load messages");}},[]);
@@ -16,7 +17,7 @@ export default function MessagesWorkspace(){
   <div className="chat-window">{active?<>
    <div className="chat-title"><span className="avatar">🏪</span><div><b>{items.find(c=>c.id===active)?.business_name}</b><small>Biashara Pass direct chat</small></div></div>
    <div className="product-context">{items.find(c=>c.id===active)?.product_title||"Shop conversation"}<span>Keep payments and meetups safe. Verify the shop before paying.</span></div>
-   <div className="chat-messages">{messages.map(m=><div key={m.id} className={"bubble "+(m.is_mine?"mine":"theirs")}>{m.body}<small>{new Date(m.created_at).toLocaleString("en-KE",{dateStyle:"short",timeStyle:"short"})}{m.read_at?" · Read":""}</small></div>)}</div>
+   <div className="chat-messages">{messages.map(m=><div key={m.id} className={"bubble "+(m.is_mine?"mine":"theirs")}><MessageBody body={m.body}/><small>{new Date(m.created_at).toLocaleString("en-KE",{dateStyle:"short",timeStyle:"short"})}{m.read_at?" · Read":""}</small></div>)}</div>
    <form className="chat-compose" onSubmit={send}><input value={text} onChange={e=>setText(e.target.value)} placeholder="Write a message…" maxLength={4000}/><button disabled={busy||!text.trim()}>{busy?"Sending…":"Send"}</button></form>
   </>:<div className="chat-empty chat-empty-main">Sign in and start a conversation with a local business. Your chats will appear here.</div>}
   {error&&<p className="auth-error chat-error">{error}</p>}<small className="chat-disclaimer">Never share your PIN or password. Report suspicious conversations to the platform team.</small></div>
