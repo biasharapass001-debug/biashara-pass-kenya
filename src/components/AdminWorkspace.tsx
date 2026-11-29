@@ -13,7 +13,7 @@ const money=(v:unknown)=>"KES "+Number(v||0).toLocaleString("en-KE",{maximumFrac
 const date=(v:unknown)=>v?new Date(String(v)).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short"}):"—";
 const str=(v:unknown)=>v===null||v===undefined||v===""?"—":String(v);
 const columns:Record<string,{key:string;label:string}[]> = {
- businesses:[{key:"name",label:"Business"},{key:"owner_name",label:"Owner"},{key:"town",label:"Town"},{key:"verification_status",label:"Verification"},{key:"plan_name",label:"Plan"},{key:"subscription_status",label:"Subscription"}],
+ businesses:[{key:"name",label:"Business"},{key:"owner_name",label:"Owner"},{key:"owner_email",label:"Owner email"},{key:"phone",label:"Business phone"},{key:"town",label:"Town"},{key:"status",label:"Listing status"},{key:"verification_status",label:"Verification"},{key:"plan_name",label:"Plan"},{key:"subscription_status",label:"Subscription"}],
  products:[{key:"title",label:"Product"},{key:"business_name",label:"Business"},{key:"price_kes",label:"Price"},{key:"status",label:"Status"}],
  services:[{key:"name",label:"Service"},{key:"business_name",label:"Business"},{key:"price_from_kes",label:"From"},{key:"status",label:"Status"}],
  users:[{key:"full_name",label:"Customer"},{key:"email",label:"Email"},{key:"phone",label:"Phone"},{key:"roles",label:"Roles"},{key:"status",label:"Account"}],
