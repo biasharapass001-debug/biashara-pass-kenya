@@ -71,7 +71,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ bu
       return NextResponse.json({ error: "This shop has reached its limit of 100 new products today. You can edit existing products now or add new ones after midnight Kenya time.", daily_limit: 100, posts_used: 100 }, { status: 429 });
     }
 
-    // The agreed product cap is 100 new posts per shop per Kenya calendar day; no lifetime plan listing cap is applied here.\n\n    const slug = values.title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70) + "-" + Math.random().toString(36).slice(2, 6);
+    // The agreed product cap is 100 new posts per shop per Kenya calendar day; no lifetime plan listing cap is applied here.
+
+    const slug = values.title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70) + "-" + Math.random().toString(36).slice(2, 6);
     const result = await client.query(
       `INSERT INTO products(business_id,category_id,title,slug,description,price_kes,old_price_kes,stock_quantity,status)
        VALUES($1,$2,$3,$4,$5,$6,$7,$8,'draft') RETURNING *`,
