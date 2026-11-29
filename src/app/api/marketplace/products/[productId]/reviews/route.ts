@@ -8,7 +8,7 @@ export async function GET(_: NextRequest, context: { params: Promise<{ productId
   const { productId } = await context.params;
   const product = await db.query(
     `SELECT p.id,p.title,p.description,p.price_kes,p.old_price_kes,p.stock_quantity,
-            b.id AS business_id,b.name AS business_name,b.town,b.county,b.phone,b.verification_status,
+            b.id AS business_id,b.name AS business_name,b.town,b.county,b.phone,b.verification_status,\n            ST_Y(b.location::geometry) AS latitude, ST_X(b.location::geometry) AS longitude,
             c.name AS category,
             COALESCE((SELECT json_agg(pi.image_url ORDER BY pi.sort_order) FROM product_images pi WHERE pi.product_id=p.id),'[]'::json) AS images
      FROM products p JOIN businesses b ON b.id=p.business_id
