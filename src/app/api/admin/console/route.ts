@@ -124,7 +124,7 @@ export async function PATCH(request:NextRequest){
     if(status!=="suspended"&&status!=="hidden")return fail("Use payment approval to activate a business.");
     result=await db.query("UPDATE businesses SET status=$1,suspension_reason=$2,suspended_at=CASE WHEN $1='suspended' THEN now() ELSE suspended_at END,suspended_by_user_id=CASE WHEN $1='suspended' THEN $3 ELSE suspended_by_user_id END,updated_at=now() WHERE id=$4 RETURNING id,status,suspension_reason",[status,String(body.reason||"Suspended by Admin").slice(0,1000),auth.user.id,id]);break;
    case "business_unsuspend":
-    result=await db.query("UPDATE businesses SET status='pending',suspension_reason=NULL,suspended_at=NULL,suspended_by_user_id=NULL,updated_at=now() WHERE id=$1 AND status='suspended' RETURNING id,status",[id]);break;
+    result=await db.query("UPDATE businesses b SET status=CASE WHEN b.verification_status='verified' AND EXISTS(SELECT 1 FROM subscriptions s WHERE s.business_id=b.id AND s.status='active' AND s.expires_at>now()) THEN 'active' ELSE 'pending' END,suspension_reason=NULL,suspended_at=NULL,suspended_by_user_id=NULL,updated_at=now() WHERE b.id=$1 AND b.status='suspended' RETURNING id,status",[id]);break;
    case "business_approve_paid":{
     const planId=String(body.plan_id||"");
     const client=await db.connect();
