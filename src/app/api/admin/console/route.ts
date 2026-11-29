@@ -48,11 +48,12 @@ export async function GET(){
    db.query(`SELECT key,value,updated_at FROM settings ORDER BY key LIMIT 150`),
    db.query(`SELECT l.id,l.actor_user_id,l.action,l.entity_type,l.entity_id,l.metadata,l.created_at,u.full_name AS actor_name,u.email AS actor_email FROM audit_logs l LEFT JOIN app_users u ON u.id=l.actor_user_id ORDER BY l.created_at DESC LIMIT 150`),
    db.query(`SELECT r.id,r.rating,r.comment,r.status,r.created_at,b.name AS business_name,u.full_name AS customer_name FROM reviews r LEFT JOIN businesses b ON b.id=r.business_id LEFT JOIN app_users u ON u.id=r.customer_user_id ORDER BY r.created_at DESC LIMIT 100`),
-   db.query(`SELECT DISTINCT ON (c.id) c.id,c.business_id,b.name AS business_name,c.created_at,
+   db.query(`SELECT c.id,c.business_id,b.name AS business_name,c.created_at,
     (SELECT count(*)::int FROM messages m WHERE m.conversation_id=c.id) AS message_count,
     (SELECT max(created_at) FROM messages m WHERE m.conversation_id=c.id) AS last_message_at
     FROM conversations c JOIN businesses b ON b.id=c.business_id
-    JOIN reports r ON r.target_id=c.id AND r.target_type IN ('chat','conversation') ORDER BY c.created_at DESC LIMIT 50`),
+    WHERE EXISTS (SELECT 1 FROM reports r WHERE r.target_id=c.id AND r.target_type IN ('chat','conversation'))
+    ORDER BY c.created_at DESC LIMIT 50`),
    db.query(`SELECT id,name,price_kes,duration_days,product_limit,is_active FROM plans WHERE is_active=true ORDER BY price_kes`),
    db.query(`SELECT to_char(date_trunc('month',created_at),'Mon YYYY') AS month,COALESCE(sum(amount_kes),0)::numeric AS revenue,count(*)::int AS transactions FROM payments WHERE lower(status) IN ('paid','success','completed') AND created_at>=now()-interval '12 months' GROUP BY date_trunc('month',created_at) ORDER BY date_trunc('month',created_at)`),
    db.query(`SELECT u.full_name,u.email,(SELECT count(*)::int FROM businesses b WHERE b.registered_by_agent_id=a.id) AS businesses_registered,(SELECT COALESCE(sum(c.amount_kes),0)::numeric FROM agent_commissions c WHERE c.agent_id=a.id) AS commission FROM agents a JOIN app_users u ON u.id=a.user_id ORDER BY businesses_registered DESC LIMIT 10`),
