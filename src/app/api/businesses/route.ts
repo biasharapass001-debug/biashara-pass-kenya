@@ -26,6 +26,9 @@ export async function POST(request: NextRequest) {
   if (name.length < 2 || name.length > 120 || !county || county.length > 80 || !town || town.length > 100 || phone.length < 7 || phone.length > 30) {
     return NextResponse.json({ error: "Enter a business name, county, town and valid contact phone." }, { status: 400 });
   }
+  if (latitude === null || longitude === null || !Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+    return NextResponse.json({ error: "Pin your business location on the map before submitting." }, { status: 400 });
+  }
 
   const slugBase = name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "business";
   const client = await db.connect();
@@ -34,10 +37,10 @@ export async function POST(request: NextRequest) {
     await client.query("BEGIN");
     const slug = slugBase + "-" + crypto.randomUUID().slice(0, 8);
     const created = await client.query(
-      `INSERT INTO businesses(owner_user_id,name,slug,description,phone,whatsapp_phone,county,town,address,verification_status,status)
-       VALUES($1,$2,$3,$4,$5,$5,$6,$7,$8,'pending','pending')
-       RETURNING id,name,slug,phone,county,town,address,status,verification_status,created_at`,
-      [user.id, name, slug, description.slice(0, 3000), phone, county, town, address.slice(0, 300)]
+      `INSERT INTO businesses(owner_user_id,name,slug,description,phone,whatsapp_phone,county,town,address,location,verification_status,status)
+       VALUES($1,$2,$3,$4,$5,$5,$6,$7,$8,ST_SetSRID(ST_MakePoint($10,$9),4326)::geography,'pending','pending')
+       RETURNING id,name,slug,phone,county,town,address,ST_Y(location::geometry) AS latitude,ST_X(location::geometry) AS longitude,status,verification_status,created_at`,
+      [user.id, name, slug, description.slice(0, 3000), phone, county, town, address.slice(0, 300), latitude, longitude]
     );
 
     await client.query(
