@@ -28,9 +28,10 @@ export default function VendorWorkspace(){
 
  async function sendMpesaPrompt(){
   if(!shop)return;
+  if(!paymentPhone.trim()){setError("Enter the M-Pesa phone number that should receive the payment prompt.");return;}
   setBusy(true);setError("");setNotice("");
   try{
-   const r=await fetch("/api/payments/mpesa/stkpush",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({business_id:shop.id,phone:paymentPhone||shop.phone||""})});
+   const r=await fetch("/api/payments/mpesa/stkpush",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({business_id:shop.id,phone:paymentPhone.trim()})});
    const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not send M-Pesa prompt");
    setNotice("M-Pesa prompt sent for KES "+Number(d.amount_kes).toLocaleString("en-KE")+". Enter your PIN on your phone. Your shop unlocks after Safaricom confirms payment.");
   }catch(e){setError(e instanceof Error?e.message:"Could not start M-Pesa payment");}
@@ -44,7 +45,7 @@ export default function VendorWorkspace(){
 
  return <div className="vendor-workspace">
  {error&&<div className="auth-error">{error}</div>}{notice&&<p className="success">{notice}</p>}
- <div className="panel"><h3>Your registered shops</h3>{businesses.length?<><label className="vendor-label">Select a shop<select value={selected} onChange={e=>{setSelected(e.target.value);resetEditor()}}>{businesses.map(b=><option key={b.id} value={b.id}>{b.name} · {b.town}</option>)}</select></label>{businesses.map(b=><div className="vendor-status" key={b.id}><b>{b.name}</b><span>{b.county} · {b.town}</span><span className="status-pill">{b.status==="suspended"?"Suspended":b.status==="active"?"Active":"Pending approval"}</span><span className={b.verification_status==="verified"?"verified":"status-pill"}>{b.verification_status==="verified"?"Verified":"Awaiting verification"}</span></div>)}</>:<p>You have not registered a shop yet. Register your physical business below.</p>}</div>
+ <div className="panel"><h3>Your registered shops</h3>{businesses.length?<><label className="vendor-label">Select a shop<select value={selected} onChange={e=>{setSelected(e.target.value);setPaymentPhone("");resetEditor()}}>{businesses.map(b=><option key={b.id} value={b.id}>{b.name} · {b.town}</option>)}</select></label>{businesses.map(b=><div className="vendor-status" key={b.id}><b>{b.name}</b><span>{b.county} · {b.town}</span><span className="status-pill">{b.status==="suspended"?"Suspended":b.status==="active"?"Active":"Pending approval"}</span><span className={b.verification_status==="verified"?"verified":"status-pill"}>{b.verification_status==="verified"?"Verified":"Awaiting verification"}</span></div>)}</>:<p>You have not registered a shop yet. Register your physical business below.</p>}</div>
  <div className="dashboard-grid">
  <form className="panel vendor-form" onSubmit={register}><h3>Register a business</h3><label>Business name<input required value={name} onChange={e=>setName(e.target.value)}/></label><label>Business phone<input required value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+254 7…"/></label><div className="form-grid"><label>County<input required value={county} onChange={e=>setCounty(e.target.value)}/></label><label>Town<input required value={town} onChange={e=>setTown(e.target.value)}/></label></div><label>Street / landmark<input value={address} onChange={e=>setAddress(e.target.value)}/></label><label>About your business<textarea value={description} onChange={e=>setDescription(e.target.value)}/></label><button className="primary-btn" disabled={busy}>{busy?"Saving…":"Register shop for verification"}</button></form>
  <div className="panel">
@@ -53,7 +54,7 @@ export default function VendorWorkspace(){
   <b>Subscription payment required</b>
   <p>Your business has been verified. Complete the first-month subscription to activate product posting.</p>
   <p><strong>Amount due: KES {shop.registration_type==="agent"? "3,000":"2,000"}</strong> · {shop.registration_type==="agent"?"Agent-registered":"Direct registration"}</p>
-  <label>M-Pesa phone number<input inputMode="tel" value={paymentPhone||shop.phone||""} onChange={e=>setPaymentPhone(e.target.value)} placeholder="07XXXXXXXX"/></label>
+  <label>Number to receive the M-Pesa prompt<input type="tel" inputMode="tel" autoComplete="tel" required value={paymentPhone} onChange={e=>setPaymentPhone(e.target.value)} placeholder="Enter 07XXXXXXXX or 2547XXXXXXXX"/><small>Enter the M-Pesa number that should receive the STK prompt. It can be different from your business contact number.</small></label>
   <button type="button" className="primary-btn" disabled={busy} onClick={sendMpesaPrompt}>{busy?"Sending prompt…":"Pay with M-Pesa"}</button>
   <small>Renewals are KES 2,000 for both Direct and Agent-registered businesses. Posting unlocks only after payment confirmation.</small>
  </div>}
