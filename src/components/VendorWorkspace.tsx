@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 
-type Business={id:string;name:string;county:string;town:string;status:string;verification_status:string;product_count:number;subscription_status:string|null;subscription_expires_at:string|null;subscription_active:boolean;suspension_reason:string|null;daily_posts_used:number;daily_posts_limit:number};
+type Business={id:string;name:string;county:string;town:string;registration_type?:string;status:string;verification_status:string;product_count:number;subscription_status:string|null;subscription_expires_at:string|null;subscription_active:boolean;suspension_reason:string|null;daily_posts_used:number;daily_posts_limit:number};
 type Category={id:string;name:string;slug:string};
 type Product={id:string;title:string;description:string|null;price_kes:string;old_price_kes:string|null;stock_quantity:number;status:string;category_slug:string|null;images:string[]};
 
@@ -13,7 +13,7 @@ const money=(n:number)=>"KES "+n.toLocaleString("en-KE");
 
 export default function VendorWorkspace(){
  const [businesses,setBusinesses]=useState<Business[]>([]),[selected,setSelected]=useState(""),[products,setProducts]=useState<Product[]>([]),[categories,setCategories]=useState<Category[]>([]),[error,setError]=useState(""),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
- const [name,setName]=useState(""),[county,setCounty]=useState("Nakuru"),[town,setTown]=useState("Gilgil"),[phone,setPhone]=useState(""),[address,setAddress]=useState(""),[description,setDescription]=useState("");
+ const [name,setName]=useState(""),[county,setCounty]=useState("Nakuru"),[town,setTown]=useState("Gilgil"),[phone,setPhone]=useState(""),[address,setAddress]=useState(""),[description,setDescription]=useState(""),[paymentPhone,setPaymentPhone]=useState("");
  const [editingId,setEditingId]=useState<string|null>(null),[title,setTitle]=useState(""),[categorySlug,setCategorySlug]=useState(""),[price,setPrice]=useState(""),[oldPrice,setOldPrice]=useState(""),[stock,setStock]=useState("1"),[productDescription,setProductDescription]=useState(""),[images,setImages]=useState<string[]>([]);
  const shop=businesses.find(b=>b.id===selected),canManage=!!shop&&shop.status==="active"&&shop.verification_status==="verified"&&shop.subscription_active;
  const postsUsed=Number(shop?.daily_posts_used||0),postsLimit=100,postsRemaining=Math.max(0,postsLimit-postsUsed);
@@ -26,6 +26,16 @@ export default function VendorWorkspace(){
 
  async function register(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");setNotice("");try{const r=await fetch("/api/businesses",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,county,town,phone,address,description})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Business registration failed");setName("");setPhone("");setAddress("");await loadBusinesses();setSelected(d.business.id);setNotice("Shop registered. It is now awaiting field-agent verification.")}catch(e){setError(e instanceof Error?e.message:"Unable to register shop")}finally{setBusy(false)}}
 
+ async function sendMpesaPrompt(){
+  if(!shop)return;
+  setBusy(true);setError("");setNotice("");
+  try{
+   const r=await fetch("/api/payments/mpesa/stkpush",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({business_id:shop.id,phone:paymentPhone||shop.phone||""})});
+   const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not send M-Pesa prompt");
+   setNotice("M-Pesa prompt sent for KES "+Number(d.amount_kes).toLocaleString("en-KE")+". Enter your PIN on your phone. Your shop unlocks after Safaricom confirms payment.");
+  }catch(e){setError(e instanceof Error?e.message:"Could not start M-Pesa payment");}
+  finally{setBusy(false);}
+ }
  async function publishProduct(id:string){if(!selected)return;setBusy(true);setError("");setNotice("");try{const r=await fetch("/api/businesses/"+selected+"/products/"+id+"/publish",{method:"POST"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not publish product");await loadProducts(selected);setNotice("Product is now visible in the marketplace.")}catch(e){setError(e instanceof Error?e.message:"Could not publish product")}finally{setBusy(false)}}
  async function chooseImages(files:FileList|null){if(!files)return;const picked=Array.from(files);if(images.length+picked.length>5){setError("You can add up to 5 photos per product.");return}if(picked.some(f=>!f.type.startsWith("image/"))){setError("Please select image files only.");return}try{const added=await Promise.all(picked.map(compressImage));setImages(prev=>[...prev,...added]);setError("")}catch(e){setError(e instanceof Error?e.message:"Could not process images.")}}
  function resetEditor(){setEditingId(null);setTitle("");setPrice("");setOldPrice("");setStock("1");setProductDescription("");setImages([]);if(categories[0])setCategorySlug(categories[0].slug)}
@@ -39,6 +49,14 @@ export default function VendorWorkspace(){
  <form className="panel vendor-form" onSubmit={register}><h3>Register a business</h3><label>Business name<input required value={name} onChange={e=>setName(e.target.value)}/></label><label>Business phone<input required value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+254 7…"/></label><div className="form-grid"><label>County<input required value={county} onChange={e=>setCounty(e.target.value)}/></label><label>Town<input required value={town} onChange={e=>setTown(e.target.value)}/></label></div><label>Street / landmark<input value={address} onChange={e=>setAddress(e.target.value)}/></label><label>About your business<textarea value={description} onChange={e=>setDescription(e.target.value)}/></label><button className="primary-btn" disabled={busy}>{busy?"Saving…":"Register shop for verification"}</button></form>
  <div className="panel">
  <h3>{editingId?"Edit product":"Add a product"}</h3>
+ {shop&&shop.status!=="suspended"&&shop.verification_status==="verified"&&!shop.subscription_active&&<div className="vendor-access-locked" style={{borderColor:"#d69e36",background:"#fffaf0"}}>
+  <b>Subscription payment required</b>
+  <p>Your business has been verified. Complete the first-month subscription to activate product posting.</p>
+  <p><strong>Amount due: KES {shop.registration_type==="agent"? "3,000":"2,000"}</strong> · {shop.registration_type==="agent"?"Agent-registered":"Direct registration"}</p>
+  <label>M-Pesa phone number<input inputMode="tel" value={paymentPhone||shop.phone||""} onChange={e=>setPaymentPhone(e.target.value)} placeholder="07XXXXXXXX"/></label>
+  <button type="button" className="primary-btn" disabled={busy} onClick={sendMpesaPrompt}>{busy?"Sending prompt…":"Pay with M-Pesa"}</button>
+  <small>Renewals are KES 2,000 for both Direct and Agent-registered businesses. Posting unlocks only after payment confirmation.</small>
+ </div>}
  {shop&&!canManage&&<div className="vendor-access-locked"><b>{shop.status==="suspended"?"Shop suspended":shop.subscription_active?"Awaiting Admin approval":"Subscription / approval required"}</b><p>{shop.status==="suspended"?(shop.suspension_reason||"Your shop has been suspended by Admin. Contact support for assistance."):"Your shop is not yet approved with an active subscription. Product creation, editing and publishing are disabled until Admin approval and payment activation."}</p><small>Verification: {shop.verification_status} · Subscription: {shop.subscription_active?"Active":"Inactive"}</small></div>}
  {shop&&canManage&&<div className="daily-post-meter"><div><b>Daily new product posts</b><strong>{postsUsed} / {postsLimit}</strong></div><div className="daily-post-track"><i style={{width:Math.min(100,postsUsed)+"%"}}/></div><small>{postsRemaining} new product{postsRemaining===1?"":"s"} remaining today · resets at midnight Kenya time. Editing products is unlimited.</small></div>}
  {selected?<form className="vendor-form" onSubmit={saveProduct}>
