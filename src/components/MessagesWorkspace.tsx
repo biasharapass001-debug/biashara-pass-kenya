@@ -1,7 +1,7 @@
 "use client";
 import { useCallback,useEffect,useState } from "react";
 
-type Conversation={id:string;business_id:string;business_name:string;product_title:string|null;last_message:string|null;unread_count:number};
+type Conversation={id:string;business_id:string;business_name:string;buyer_name?:string|null;buyer_phone?:string|null;product_title:string|null;last_message:string|null;unread_count:number};
 type Message={id:string;sender_user_id:string;body:string;created_at:string;read_at:string|null;is_mine:boolean};
 function MessageBody({body}:{body:string}){const match=body.match(/https:\/\/www\.google\.com\/maps\?q=\S+/);if(!match)return <>{body}</>;return <>{body.slice(0,match.index)}<a href={match[0]} target="_blank" rel="noreferrer">View shared location on map ↗</a>{body.slice((match.index||0)+match[0].length)}</>;}
 export default function MessagesWorkspace(){
