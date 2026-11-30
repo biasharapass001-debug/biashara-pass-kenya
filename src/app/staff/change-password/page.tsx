@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth/client";
 
 export default function StaffChangePasswordPage() {
   const router = useRouter();
@@ -25,13 +26,11 @@ export default function StaffChangePasswordPage() {
     }
     setBusy(true);
     try {
-      const response = await fetch("/api/staff/complete-password-setup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPassword, newPassword, confirmPassword }),
-      });
+      const changed = await authClient.changePassword({ currentPassword, newPassword, revokeOtherSessions: true });
+      if (changed.error) throw new Error(changed.error.message || "Could not update your password.");
+      const response = await fetch("/api/staff/complete-password-setup", { method: "POST" });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Could not update your password.");
+      if (!response.ok) throw new Error(result.error || "Could not complete password setup.");
       router.replace("/staff/access");
       router.refresh();
     } catch (err) {
