@@ -24,9 +24,16 @@ export async function POST(request:NextRequest){
  if(!authBase)return NextResponse.json({error:"Account creation is temporarily unavailable. Contact the administrator."},{status:500});
  let identity:any;
  try{
-  const response=await fetch(authBase.replace(/\/$/,"")+"/sign-up/email",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:ownerName,email,password})});
+  const appOrigin=request.headers.get("origin")||request.nextUrl.origin;
+  const response=await fetch(authBase.replace(/\/$/,"")+"/sign-up/email",{method:"POST",headers:{"Content-Type":"application/json",Origin:appOrigin,Referer:appOrigin+"/staff/agent"},body:JSON.stringify({name:ownerName,email,password})});
   const payload=await response.json().catch(()=>({}));
-  if(!response.ok||!payload.user?.id){const message=String(payload.message||payload.error||"");return NextResponse.json({error:/already|exist|duplicate/i.test(message)?"That email is already registered. Use a different email or have the owner sign in to their existing account.":"Could not create the owner's login. Check the email and initial password, then try again."},{status:409});}
+  if(!response.ok||!payload.user?.id){
+   const message=String(payload.message||payload.error||payload.code||"").slice(0,240);
+   console.error("Business owner Neon Auth signup rejected",{status:response.status,message});
+   const duplicate=/already|exist|duplicate/i.test(message);
+   const originIssue=/origin|trusted|domain/i.test(message);
+   return NextResponse.json({error:duplicate?"That email is already registered. Use a different email or have the owner sign in to their existing account.":originIssue?"Neon Auth rejected this app origin. Ask Admin to check the Neon Auth trusted domains.":`Neon Auth could not create the owner login (HTTP ${response.status}). Check the email and password, then try again.`},{status:duplicate?409:502});
+  }
   identity=payload.user;
  }catch(error){console.error("Business owner account creation failed",error);return NextResponse.json({error:"Could not reach the secure account service. Please try again."},{status:502});}
  const client=await db.connect();
