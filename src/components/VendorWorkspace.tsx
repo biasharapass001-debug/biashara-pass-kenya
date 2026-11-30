@@ -1,4 +1,5 @@
-"use client";\nimport SellerNotificationBell from "@/components/SellerNotificationBell";
+"use client";
+import SellerNotificationBell from "@/components/SellerNotificationBell";
 import {useEffect,useState} from "react";
 
 type Business={id:string;name:string;county:string;town:string;phone?:string;registration_type?:string;status:string;verification_status:string;product_count:number;subscription_status:string|null;subscription_expires_at:string|null;subscription_active:boolean;suspension_reason:string|null;daily_posts_used:number;daily_posts_limit:number};
