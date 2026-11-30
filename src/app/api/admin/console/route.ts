@@ -100,8 +100,20 @@ export async function POST(request:NextRequest){
    if(!["agent","business"].includes(contract_type)||!String(title||"").trim()||!String(contractBody||"").trim()||String(recipient_name||"").trim().length<2)return fail("Choose a contract type, title, terms and the recipient’s full name.");
    if(template_id){const template=await db.query("SELECT id,contract_type FROM contract_templates WHERE id=$1 AND is_active=true",[template_id]);if(!template.rowCount||template.rows[0].contract_type!==contract_type)return fail("Choose an active template matching the contract type.");}
    const reference="BP-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+randomBytes(3).toString("hex").toUpperCase();
-   result=await db.query("INSERT INTO contracts(contract_type,template_id,title,body,agent_id,business_id,status,created_by_user_id,contract_reference,recipient_name,recipient_email,recipient_phone,recipient_details) VALUES($1,$2,$3,$4,$5,$6,'draft',$7,$8,$9,$10,$11,$12::jsonb) RETURNING *",[contract_type,template_id||null,String(title).trim(),String(contractBody),agent_id||null,business_id||null,auth.user.id,reference,String(recipient_name||"").trim()||null,String(recipient_email||"").trim()||null,String(recipient_phone||"").trim()||null,JSON.stringify({recipient_name:String(recipient_name||"").trim(),recipient_email:String(recipient_email||"").trim(),recipient_phone:String(recipient_phone||"").trim()})]);
-  }else if(action==="template_create"){
+   const signingToken=randomBytes(32).toString("hex");
+   const signingTokenHash=createHash("sha256").update(signingToken).digest("hex");
+   const client=await db.connect();
+   try{
+    await client.query("BEGIN");
+    const inserted=await client.query("INSERT INTO contracts(contract_type,template_id,title,body,agent_id,business_id,status,created_by_user_id,contract_reference,recipient_name,recipient_email,recipient_phone,recipient_details) VALUES($1,$2,$3,$4,$5,$6,'draft',$7,$8,$9,$10,$11,$12::jsonb) RETURNING id",[contract_type,template_id||null,String(title).trim(),String(contractBody),agent_id||null,business_id||null,auth.user.id,reference,String(recipient_name||"").trim(),String(recipient_email||"").trim()||null,String(recipient_phone||"").trim()||null,JSON.stringify({recipient_name:String(recipient_name||"").trim(),recipient_email:String(recipient_email||"").trim(),recipient_phone:String(recipient_phone||"").trim()})]);
+    result=await client.query("UPDATE contracts SET status='sent',invite_token_hash=$1,invite_expires_at=now()+interval '14 days',invite_sent_at=now(),updated_at=now() WHERE id=$2 RETURNING *",[signingTokenHash,inserted.rows[0].id]);
+    await client.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,$2,$3,$4,$5::jsonb)",[auth.user.id,"admin.contract_create","contract",result.rows[0].id,JSON.stringify({action,contract_reference:reference,signing_link_generated:true})]);
+    await client.query("COMMIT");
+    result.rows[0].signing_token=signingToken;
+   }catch(error){
+    try{await client.query("ROLLBACK");}catch{}
+    throw error;
+   }finally{client.release();}  }else if(action==="template_create"){
    const {name,contract_type,body:templateBody}=body;
    if(!String(name||"").trim()||!["agent","business"].includes(contract_type)||!String(templateBody||"").trim())return fail("Template name, type and terms are required.");
    result=await db.query("INSERT INTO contract_templates(name,contract_type,body,is_active) VALUES($1,$2,$3,true) RETURNING *",[String(name).trim(),contract_type,String(templateBody)]);
@@ -110,7 +122,7 @@ export async function POST(request:NextRequest){
    result=await db.query("INSERT INTO settings(key,value,updated_at) VALUES($1,$2::jsonb,now()) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=now() RETURNING *",[key,JSON.stringify(body.value??"")]);
   }else return fail("Unknown admin action.");
   if(!result?.rowCount)return fail("The requested record could not be found.",404);
-  await db.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,$2,$3,$4,$5::jsonb)",[auth.user.id,"admin."+action,action.split("_")[0],result.rows[0].id||null,JSON.stringify({action})]);
+  if(action!=="contract_create")await db.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,$2,$3,$4,$5::jsonb)",[auth.user.id,"admin."+action,action.split("_")[0],result.rows[0].id||null,JSON.stringify({action})]);
   return NextResponse.json({record:result.rows[0]},{status:201});
  }catch(e){console.error("Admin create failed",e);const detail=e instanceof Error?e.message:"Unknown database error";return fail(action==="contract_create"?`Could not save contract: ${detail}`:"Could not save this item. Check for duplicate codes or invalid values.",500);}
 }
