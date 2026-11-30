@@ -1,4 +1,5 @@
-"use client";\nimport GuestChatButton from "@/components/GuestChatButton";
+"use client";
+import GuestChatButton from "@/components/GuestChatButton";
 import {useEffect,useState} from "react";
 type Shop={id:string;name:string;description:string|null;phone:string|null;county:string|null;town:string|null;address:string|null;verification_status:string;active_products:number;distance_km:number|null};
 export default function ShopsWorkspace({locationCoords,initialQuery=""}:{locationCoords:{lat:number;lng:number}|null;initialQuery?:string}){
