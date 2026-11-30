@@ -45,7 +45,7 @@ export async function POST(request:NextRequest){
    TransactionType:"CustomerBuyGoodsOnline",
    Amount:amount,
    PartyA:phone,
-   PartyB:config.shortcode,
+   PartyB:config.tillNumber,
    PhoneNumber:phone,
    CallBackURL:config.callbackUrl,
    AccountReference:accountReference,
