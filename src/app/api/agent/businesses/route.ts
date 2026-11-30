@@ -49,6 +49,8 @@ export async function GET(){
  const user=await currentUser();
  if(!user)return NextResponse.json({error:"Sign in required"},{status:401});
  if(!user.roles.includes("agent"))return NextResponse.json({error:"Agent access required"},{status:403});
+ const approval=await db.query("SELECT status FROM agents WHERE user_id=$1 LIMIT 1",[user.id]);
+ if(!approval.rowCount||approval.rows[0].status!=="approved")return NextResponse.json({error:"Your field agent account is awaiting administrator approval."},{status:403});
  const r=await db.query(`SELECT b.id,b.name,b.county,b.town,b.verification_status,b.status,b.created_at,u.full_name AS owner_name,u.email AS owner_email,
   (SELECT COALESCE(sum(c.amount_kes),0)::numeric FROM agent_commissions c WHERE c.agent_id=a.id AND c.business_id=b.id AND c.status='paid') AS paid_commission,
   (SELECT COALESCE(sum(c.amount_kes),0)::numeric FROM agent_commissions c WHERE c.agent_id=a.id AND c.business_id=b.id AND c.status IN ('pending','approved')) AS pending_commission

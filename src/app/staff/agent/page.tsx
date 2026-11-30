@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import AgentWorkspace from "@/components/AgentWorkspace";
 import { currentUser } from "@/lib/session";
+import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,22 @@ export default async function AgentPortalPage() {
   if (user.must_change_password) redirect("/staff/change-password");
   if (user.roles.includes("admin")) redirect("/staff/admin");
   if (!user.roles.includes("agent")) redirect("/staff/login?error=staff-access-required");
+  const agent = await db.query("SELECT status FROM agents WHERE user_id=$1 LIMIT 1", [user.id]);
+  if (!agent.rowCount || agent.rows[0].status !== "approved") {
+    const status = agent.rows[0]?.status || "not registered";
+    return (
+      <main className="auth-page" style={{ display: "grid", placeItems: "center", minHeight: "100vh", padding: 24 }}>
+        <section className="auth-card" style={{ width: "min(100%, 520px)" }}>
+          <Link href="/" className="auth-brand">BIASHARA <b>PASS</b> KENYA</Link>
+          <span className="eyebrow green">FIELD AGENT ACCOUNT</span>
+          <h1>Awaiting administrator approval</h1>
+          <p>Your password is set up, but your field agent account is currently <strong>{status}</strong>. You can access the agent dashboard after an administrator approves your account.</p>
+          <p>Please contact the Biashara Pass administrator if you need an update.</p>
+          <Link href="/staff/login" className="outline-btn">Return to staff login</Link>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="auth-page" style={{ display: "block", minHeight: "100vh", padding: "32px 20px" }}>
