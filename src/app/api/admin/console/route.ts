@@ -24,7 +24,7 @@ export async function GET(){
     (SELECT count(*)::int FROM subscriptions WHERE expires_at BETWEEN now() AND now()+interval '7 days' AND status='active') AS expiring_soon,
     (SELECT count(*)::int FROM businesses WHERE created_at>now()-interval '30 days') AS new_businesses_30d`),
    db.query(`SELECT b.id,b.name,b.phone,b.county,b.town,b.address,b.status,b.verification_status,b.created_at,u.full_name AS owner_name,u.email AS owner_email,
-    s.status AS subscription_status,s.expires_at,p.name AS plan_name,s.plan_id,b.suspension_reason,EXISTS(SELECT 1 FROM subscriptions sx WHERE sx.business_id=b.id AND sx.status='active' AND sx.expires_at>now()) AS subscription_active
+    s.status AS subscription_status,s.expires_at,p.name AS plan_name,s.plan_id,b.suspension_reason,b.registration_type,b.registered_by_agent_id,(SELECT au.full_name FROM agents ag JOIN app_users au ON au.id=ag.user_id WHERE ag.id=b.registered_by_agent_id) AS registered_agent_name,EXISTS(SELECT 1 FROM subscriptions sx WHERE sx.business_id=b.id AND sx.status='active' AND sx.expires_at>now()) AS subscription_active
     FROM businesses b LEFT JOIN app_users u ON u.id=b.owner_user_id
     LEFT JOIN LATERAL (SELECT * FROM subscriptions WHERE business_id=b.id ORDER BY created_at DESC LIMIT 1) s ON true
     LEFT JOIN plans p ON p.id=s.plan_id ORDER BY b.created_at DESC LIMIT 150`),
@@ -146,6 +146,20 @@ export async function PATCH(request:NextRequest){
    case "agent_status":
     if(!["approved","suspended","pending"].includes(status))return fail("Invalid agent status.");
     result=await db.query("UPDATE agents SET status=$1 WHERE id=$2 RETURNING id,status",[status,id]);break;
+   case "business_registration_type":{
+    const type=String(body.registration_type||"");
+    const agentId=String(body.agent_id||"");
+    if(!["direct","agent"].includes(type))return fail("Choose Direct or Agent Registered.");
+    const paid=await db.query("SELECT EXISTS(SELECT 1 FROM payments WHERE business_id=$1 AND status='success') AS has_paid",[id]);
+    if(paid.rows[0].has_paid)return fail("Registration type is locked after the first successful payment. Contact support for a correction.",409);
+    if(type==="agent"){
+     if(!agentId)return fail("Select the agent who registered this business.");
+     const agent=await db.query("SELECT id FROM agents WHERE id=$1 AND status='approved'",[agentId]);
+     if(!agent.rowCount)return fail("Choose an approved agent.",400);
+    }
+    result=await db.query("UPDATE businesses SET registration_type=$1,registered_by_agent_id=$2,updated_at=now() WHERE id=$3 RETURNING id,registration_type,registered_by_agent_id",[type,type==="agent"?agentId:null,id]);
+    break;
+   }
    case "business_status":
     if(status!=="suspended"&&status!=="hidden")return fail("Use payment approval to activate a business.");
     result=await db.query("UPDATE businesses SET status=$1,suspension_reason=$2,suspended_at=CASE WHEN $1='suspended' THEN now() ELSE suspended_at END,suspended_by_user_id=CASE WHEN $1='suspended' THEN $3 ELSE suspended_by_user_id END,updated_at=now() WHERE id=$4 RETURNING id,status,suspension_reason",[status,String(body.reason||"Suspended by Admin").slice(0,1000),auth.user.id,id]);break;
