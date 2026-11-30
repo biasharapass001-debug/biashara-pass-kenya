@@ -13,7 +13,7 @@ export function darajaConfig(){
  if(configuredMode!=="production"&&configuredMode!=="sandbox")throw new Error("Daraja configuration error: DARAJA_ENV must be sandbox or production.");
  const mode=configuredMode;
  const base=mode==="production"?"https://api.safaricom.co.ke":"https://sandbox.safaricom.co.ke";
- return {base,consumerKey:required("DARAJA_CONSUMER_KEY"),consumerSecret:required("DARAJA_CONSUMER_SECRET"),shortcode:required("DARAJA_SHORTCODE"),passkey:required("DARAJA_PASSKEY"),callbackUrl:required("DARAJA_CALLBACK_URL"),mode};
+ return {base,consumerKey:required("DARAJA_CONSUMER_KEY"),consumerSecret:required("DARAJA_CONSUMER_SECRET"),shortcode:required("DARAJA_SHORTCODE"),tillNumber:required("DARAJA_TILL_NUMBER"),passkey:required("DARAJA_PASSKEY"),callbackUrl:required("DARAJA_CALLBACK_URL"),mode};
 }
 export function darajaTimestamp(){return new Date().toISOString().replace(/[-:TZ.]/g,"").slice(0,14);}
 export function darajaPassword(shortcode:string,passkey:string,timestamp:string){return Buffer.from(shortcode+passkey+timestamp).toString("base64");}
