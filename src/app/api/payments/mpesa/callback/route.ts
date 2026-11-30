@@ -1,5 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {db} from "@/lib/db";
+import {darajaAccessToken,darajaPassword,darajaTimestamp} from "@/lib/daraja";
 export const runtime="nodejs";
 
 export async function POST(request:NextRequest){
@@ -36,9 +37,18 @@ export async function POST(request:NextRequest){
    await client.query("UPDATE payments SET result_code='DUPLICATE_RECEIPT',result_description='Receipt already used',callback_payload=$1::jsonb WHERE id=$2",[JSON.stringify(payload),payment.id]);
    await client.query("COMMIT");return NextResponse.json({ResultCode:0,ResultDesc:"Duplicate receipt held"});
   }
+  const {token,config}=await darajaAccessToken();
+  const timestamp=darajaTimestamp();
+  const queryResponse=await fetch(config.base+"/mpesa/stkpushquery/v1/query",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({BusinessShortCode:config.shortcode,Password:darajaPassword(config.shortcode,config.passkey,timestamp),Timestamp:timestamp,CheckoutRequestID:checkoutId}),cache:"no-store"});
+  const queryData=await queryResponse.json();
+  if(!queryResponse.ok||String(queryData.ResultCode??"")!=="0"){
+   await client.query("UPDATE payments SET result_code='QUERY_PENDING',result_description=$1,callback_payload=$2::jsonb WHERE id=$3",[String(queryData.ResultDesc||queryData.errorMessage||"Safaricom transaction verification is pending").slice(0,500),JSON.stringify(payload),payment.id]);
+   await client.query("COMMIT");
+   return NextResponse.json({ResultCode:0,ResultDesc:"Payment held for verification"});
+  }
   await client.query("UPDATE payments SET status='success',provider_reference=$1,result_code='0',result_description=$2,callback_payload=$3::jsonb WHERE id=$4",[receipt,String(callback.ResultDesc||"Success").slice(0,500),JSON.stringify(payload),payment.id]);
-  await client.query("UPDATE subscriptions SET status='expired' WHERE business_id=$1 AND status='active' AND id<>$2",[payment.business_id,payment.subscription_id]);
   await client.query("UPDATE subscriptions SET status='active',starts_at=GREATEST(now(),COALESCE((SELECT MAX(expires_at) FROM subscriptions WHERE business_id=$1 AND status='active' AND expires_at>now()),now())),expires_at=GREATEST(now(),COALESCE((SELECT MAX(expires_at) FROM subscriptions WHERE business_id=$1 AND status='active' AND expires_at>now()),now())) + interval '30 days' WHERE id=$2 AND status='pending'",[payment.business_id,payment.subscription_id]);
+  await client.query("UPDATE subscriptions SET status='expired' WHERE business_id=$1 AND status='active' AND id<>$2",[payment.business_id,payment.subscription_id]);
   if(payment.business_status!=="suspended"&&payment.verification_status==="verified"){
    await client.query("UPDATE businesses SET status='active',updated_at=now() WHERE id=$1",[payment.business_id]);
   }
