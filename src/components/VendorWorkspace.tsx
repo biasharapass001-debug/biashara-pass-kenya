@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 
-type Business={id:string;name:string;county:string;town:string;registration_type?:string;status:string;verification_status:string;product_count:number;subscription_status:string|null;subscription_expires_at:string|null;subscription_active:boolean;suspension_reason:string|null;daily_posts_used:number;daily_posts_limit:number};
+type Business={id:string;name:string;county:string;town:string;phone?:string;registration_type?:string;status:string;verification_status:string;product_count:number;subscription_status:string|null;subscription_expires_at:string|null;subscription_active:boolean;suspension_reason:string|null;daily_posts_used:number;daily_posts_limit:number};
 type Category={id:string;name:string;slug:string};
 type Product={id:string;title:string;description:string|null;price_kes:string;old_price_kes:string|null;stock_quantity:number;status:string;category_slug:string|null;images:string[]};
 
