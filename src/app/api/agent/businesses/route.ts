@@ -1,21 +1,72 @@
 import {NextRequest,NextResponse} from "next/server";
 import {db} from "@/lib/db";
 import {currentUser} from "@/lib/session";
+
 export async function POST(request:NextRequest){
- const user=await currentUser();if(!user)return NextResponse.json({error:"Sign in required"},{status:401});
- if(!user.roles.includes("agent"))return NextResponse.json({error:"Approved agent access required."},{status:403});
- const agent=await db.query("SELECT id FROM agents WHERE user_id=$1 AND status='approved'",[user.id]);
+ const agentUser=await currentUser();
+ if(!agentUser)return NextResponse.json({error:"Sign in required"},{status:401});
+ if(!agentUser.roles.includes("agent"))return NextResponse.json({error:"Approved field agent access required."},{status:403});
+ const agent=await db.query("SELECT id FROM agents WHERE user_id=$1 AND status='approved'",[agentUser.id]);
  if(!agent.rowCount)return NextResponse.json({error:"Your agent account is not approved."},{status:403});
- const body=await request.json();const name=String(body.name||"").trim(),county=String(body.county||"").trim(),town=String(body.town||"").trim(),phone=String(body.phone||"").trim();
- if(name.length<2||!county||!town||phone.length<7)return NextResponse.json({error:"Business name, county, town and phone are required."},{status:400});
- const lat=body.latitude==null?null:Number(body.latitude),lng=body.longitude==null?null:Number(body.longitude);
- if((lat===null)!==(lng===null)||(lat!==null&&lng!==null&&(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)))return NextResponse.json({error:"Invalid GPS coordinates."},{status:400});
- const slug=name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,50)+"-"+Math.random().toString(36).slice(2,7);
- const result=await db.query(`INSERT INTO businesses(owner_user_id,name,slug,description,phone,whatsapp_phone,county,town,address,verification_status,status,registered_by_agent_id,location)
- VALUES(NULL,$1,$2,$3,$4,$4,$5,$6,$7,'pending','pending',$8,CASE WHEN $9::double precision IS NULL THEN NULL ELSE ST_SetSRID(ST_MakePoint($10,$9),4326)::geography END) RETURNING id,name,county,town,verification_status,created_at`,
- [name,slug,String(body.description||""),phone,county,town,String(body.address||""),agent.rows[0].id,lat,lng]);
- await db.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,'agent.business_registered','business',$2,$3)",[user.id,result.rows[0].id,JSON.stringify({agent_id:agent.rows[0].id})]);
- return NextResponse.json({business:result.rows[0]},{status:201});
+
+ let body:Record<string,unknown>;
+ try{body=await request.json();}catch{return NextResponse.json({error:"Please submit valid business details."},{status:400});}
+ const name=String(body.name||"").trim(),ownerName=String(body.owner_name||"").trim(),email=String(body.email||"").trim().toLowerCase(),password=String(body.password||""),county=String(body.county||"").trim(),town=String(body.town||"").trim(),phone=String(body.phone||"").trim(),address=String(body.address||"").trim(),description=String(body.description||"").trim();
+ if(name.length<2||name.length>120||ownerName.length<2||!/^\S+@\S+\.\S+$/.test(email)||password.length<8||!county||!town||phone.length<7)return NextResponse.json({error:"Enter the owner's full name, valid email, initial password (at least 8 characters), business name, phone, county and town."},{status:400});
+ const latitude=body.latitude==null?null:Number(body.latitude),longitude=body.longitude==null?null:Number(body.longitude);
+ if((latitude===null)!==(longitude===null)||(latitude!==null&&longitude!==null&&(!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180)))return NextResponse.json({error:"Invalid GPS coordinates."},{status:400});
+ const existing=await db.query("SELECT id FROM app_users WHERE lower(email)=lower($1)",[email]);
+ if(existing.rowCount)return NextResponse.json({error:"That email already has a Biashara Pass account. Ask the owner to use their existing account or a different email."},{status:409});
+
+ // Create the owner's actual email/password identity without signing the agent out.
+ const authBase=process.env.NEON_AUTH_BASE_URL;
+ if(!authBase)return NextResponse.json({error:"Account creation is temporarily unavailable. Contact the administrator."},{status:500});
+ let identity:any;
+ try{
+  const response=await fetch(authBase.replace(/\/$/,"")+"/sign-up/email",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:ownerName,email,password})});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok||!payload.user?.id){
+   const message=String(payload.message||payload.error||"");
+   return NextResponse.json({error:/already|exist|duplicate/i.test(message)?"That email is already registered. Use a different email or have the owner sign in to their existing account.":"Could not create the owner's login. Check the email and initial password, then try again."},{status:409});
+  }
+  identity=payload.user;
+ }catch(error){console.error("Agent-created owner auth account failed",error);return NextResponse.json({error:"Could not reach the secure account service. Please try again."},{status:502});}
+
+ const client=await db.connect();
+ try{
+  await client.query("BEGIN");
+  const owner=await client.query(`INSERT INTO app_users(auth_user_id,email,full_name,phone,status,must_change_password)
+   VALUES($1,$2,$3,$4,'active',true) RETURNING id,email,full_name`,[identity.id,email,ownerName,phone]);
+  await client.query("INSERT INTO user_roles(user_id,role) VALUES($1,'customer'),($1,'vendor') ON CONFLICT DO NOTHING",[owner.rows[0].id]);
+  const slug=name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,50)||"business";
+  const created=await client.query(`INSERT INTO businesses(owner_user_id,name,slug,description,phone,whatsapp_phone,county,town,address,verification_status,status,registered_by_agent_id,registration_type,location)
+   VALUES($1,$2,$3||'-'||substr(gen_random_uuid()::text,1,8),$4,$5,$5,$6,$7,$8,'pending','pending',$9,'agent',CASE WHEN $10::double precision IS NULL THEN NULL ELSE ST_SetSRID(ST_MakePoint($11,$10),4326)::geography END)
+   RETURNING id,name,county,town,verification_status,status,created_at`,
+   [owner.rows[0].id,name,slug,description.slice(0,3000),phone,county,town,address.slice(0,300),agent.rows[0].id,latitude,longitude]);
+  await client.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,'agent.business_registered','business',$2,$3::jsonb)",[agentUser.id,created.rows[0].id,JSON.stringify({agent_id:agent.rows[0].id,owner_user_id:owner.rows[0].id,owner_email:email,first_login_password_change_required:true})]);
+  await client.query("COMMIT");
+  return NextResponse.json({business:created.rows[0],owner:{name:ownerName,email},first_login_password_change_required:true},{status:201});
+ }catch(error){
+  await client.query("ROLLBACK");
+  console.error("Agent business registration failed",error);
+  return NextResponse.json({error:"The owner login was created, but the business could not be saved. Contact Admin before retrying with this email."},{status:500});
+ }finally{client.release();}
 }
-export async function GET(){const user=await currentUser();if(!user)return NextResponse.json({error:"Sign in required"},{status:401});if(!user.roles.includes("agent"))return NextResponse.json({error:"Agent access required"},{status:403});
- const r=await db.query(`SELECT b.id,b.name,b.county,b.town,b.verification_status,b.created_at FROM businesses b JOIN agents a ON a.id=b.registered_by_agent_id WHERE a.user_id=$1 ORDER BY b.created_at DESC`,[user.id]);return NextResponse.json({businesses:r.rows});}
+
+export async function GET(){
+ const user=await currentUser();
+ if(!user)return NextResponse.json({error:"Sign in required"},{status:401});
+ if(!user.roles.includes("agent"))return NextResponse.json({error:"Agent access required"},{status:403});
+ const r=await db.query(`SELECT b.id,b.name,b.county,b.town,b.verification_status,b.status,b.created_at,u.full_name AS owner_name,u.email AS owner_email,
+  (SELECT COALESCE(sum(c.amount_kes),0)::numeric FROM agent_commissions c WHERE c.agent_id=a.id AND c.business_id=b.id AND c.status='paid') AS paid_commission,
+  (SELECT COALESCE(sum(c.amount_kes),0)::numeric FROM agent_commissions c WHERE c.agent_id=a.id AND c.business_id=b.id AND c.status IN ('pending','approved')) AS pending_commission
+  FROM businesses b JOIN agents a ON a.id=b.registered_by_agent_id LEFT JOIN app_users u ON u.id=b.owner_user_id
+  WHERE a.user_id=$1 ORDER BY b.created_at DESC`,[user.id]);
+ const stats=await db.query(`SELECT count(*)::int AS businesses_registered,
+  count(*) FILTER(WHERE b.verification_status='pending')::int AS pending_verification,
+  count(*) FILTER(WHERE b.verification_status='verified')::int AS verified_businesses,
+  COALESCE((SELECT sum(amount_kes) FROM agent_commissions WHERE agent_id=a.id AND status='paid'),0)::numeric AS paid_commission,
+  COALESCE((SELECT sum(amount_kes) FROM agent_commissions WHERE agent_id=a.id AND status IN ('pending','approved')),0)::numeric AS pending_commission
+  FROM agents a LEFT JOIN businesses b ON b.registered_by_agent_id=a.id WHERE a.user_id=$1 GROUP BY a.id`,[user.id]);
+ return NextResponse.json({businesses:r.rows,stats:stats.rows[0]||{}});
+}
