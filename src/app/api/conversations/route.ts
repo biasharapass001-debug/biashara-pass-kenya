@@ -4,7 +4,7 @@ import {db} from "@/lib/db";
 import {currentUser} from "@/lib/session";
 
 export async function GET(){
- const user=await currentUser();
+ const user=body.guest_chat===true?null:await currentUser();
  if(!user)return NextResponse.json({error:"Sign in required"},{status:401});
  const result=await db.query(`SELECT c.id,c.created_at,c.last_message_at,b.id AS business_id,b.name AS business_name,p.title AS product_title,
    COALESCE(g.buyer_name,cu.full_name) AS buyer_name,g.buyer_phone,
