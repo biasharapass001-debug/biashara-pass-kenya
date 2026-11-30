@@ -169,7 +169,7 @@ export async function PATCH(request:NextRequest){
      const renewal=await client.query("SELECT COALESCE(MAX(expires_at),now()) AS starts_at FROM subscriptions WHERE business_id=$1 AND status='active' AND expires_at>now()",[id]);
      const startsAt=renewal.rows[0].starts_at;
      await client.query("UPDATE subscriptions SET status='expired' WHERE business_id=$1 AND status='active'",[id]);
-     const sub=await client.query("INSERT INTO subscriptions(business_id,plan_id,status,starts_at,expires_at) VALUES($1,$2,'active',$3,$3+($4::int * interval '1 day')) RETURNING id,starts_at,expires_at",[id,planId,startsAt,plan.rows[0].duration_days]);
+     const sub=await client.query("INSERT INTO subscriptions(business_id,plan_id,status,starts_at,expires_at) VALUES($1,$2,'active',$3::timestamptz,$3::timestamptz + ($4::int * interval '1 day')) RETURNING id,starts_at,expires_at",[id,planId,startsAt,plan.rows[0].duration_days]);
      const reference=paymentReference||"ADMIN-"+crypto.randomUUID();
      await client.query("INSERT INTO payments(business_id,subscription_id,provider,amount_kes,status,provider_reference) VALUES($1,$2,$3,$4,'paid',$5)",[id,sub.rows[0].id,"manual_"+method,amount,reference]);
      result=await client.query("UPDATE businesses SET status='active',suspension_reason=NULL,suspended_at=NULL,suspended_by_user_id=NULL,updated_at=now() WHERE id=$1 RETURNING id,status,verification_status",[id]);
