@@ -174,7 +174,7 @@ export async function PATCH(request:NextRequest){
     const client=await db.connect();
     try{
      await client.query("BEGIN");
-     const business=await client.query("SELECT id,name,status,verification_status FROM businesses WHERE id=$1 FOR UPDATE",[id]);
+     const business=await client.query("SELECT id,name,status,verification_status,registration_type,registered_by_agent_id FROM businesses WHERE id=$1 FOR UPDATE",[id]);
      if(!business.rowCount){await client.query("ROLLBACK");return fail("Business not found.",404);}
      if(business.rows[0].status==="suspended"){await client.query("ROLLBACK");return fail("This shop is suspended. Resolve the suspension before re-approval.",409);}
      if(business.rows[0].verification_status!=="verified"){await client.query("ROLLBACK");return fail("Verify the physical business first, then confirm its subscription payment.",409);}
@@ -186,6 +186,9 @@ export async function PATCH(request:NextRequest){
      const sub=await client.query("INSERT INTO subscriptions(business_id,plan_id,status,starts_at,expires_at) VALUES($1,$2,'active',$3::timestamptz,$3::timestamptz + ($4::int * interval '1 day')) RETURNING id,starts_at,expires_at",[id,planId,startsAt,plan.rows[0].duration_days]);
      const reference=paymentReference||"ADMIN-"+crypto.randomUUID();
      await client.query("INSERT INTO payments(business_id,subscription_id,provider,amount_kes,status,provider_reference) VALUES($1,$2,$3,$4,'success',$5)",[id,sub.rows[0].id,"manual_"+method,amount,reference]);
+     if(business.rows[0].registration_type==="agent"&&business.rows[0].registered_by_agent_id){
+      await client.query("INSERT INTO agent_commissions(agent_id,business_id,subscription_id,amount_kes,status) VALUES($1,$2,$3,1000,'pending') ON CONFLICT (business_id) WHERE status <> 'rejected' DO NOTHING",[business.rows[0].registered_by_agent_id,id,sub.rows[0].id]);
+     }
      result=await client.query("UPDATE businesses SET status='active',suspension_reason=NULL,suspended_at=NULL,suspended_by_user_id=NULL,updated_at=now() WHERE id=$1 RETURNING id,status,verification_status",[id]);
      await client.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,'admin.business_approve_paid','business',$2,$3::jsonb)",[auth.user.id,id,JSON.stringify({plan_id:planId,plan_name:plan.rows[0].name,plan_price_kes:plan.rows[0].price_kes,amount_received_kes:amount,payment_method:method,payment_reference:reference,payment_notes:paymentNotes,subscription_id:sub.rows[0].id,starts_at:sub.rows[0].starts_at,expires_at:sub.rows[0].expires_at,provider:"manual_"+method})]);
      await client.query("COMMIT");
