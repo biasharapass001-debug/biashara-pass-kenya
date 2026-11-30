@@ -10,7 +10,7 @@ export async function currentUser() {
     `INSERT INTO app_users (auth_user_id, email, full_name, status)
      VALUES ($1, $2, $3, 'active')
      ON CONFLICT (auth_user_id) DO UPDATE SET email = EXCLUDED.email, full_name = EXCLUDED.full_name, updated_at = now()
-     RETURNING id, email, phone, full_name, preferred_language, status`,
+     RETURNING id, email, phone, full_name, preferred_language, status, must_change_password`,
     [identity.id, identity.email ?? null, identity.name || identity.email || "Biashara Pass user"]
   );
   const user = result.rows[0];
