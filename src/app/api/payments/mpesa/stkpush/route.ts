@@ -11,6 +11,8 @@ export async function POST(request:NextRequest){
  if(!user)return fail("Sign in to your business account first.",401);
  try{
   const body=await request.json();
+  const requestedAmount=Number(body.amount_kes);
+  if(!Number.isSafeInteger(requestedAmount)||requestedAmount<1||requestedAmount>1000000)return fail("Enter a valid payment amount between KES 1 and KES 1,000,000.");
   const businessId=String(body.business_id||"");
   const phone=normalizeMpesaPhone(String(body.phone||""));
   if(!businessId)return fail("Choose the business to pay for.");
@@ -26,7 +28,7 @@ export async function POST(request:NextRequest){
    const pending=await client.query("SELECT id FROM payments WHERE business_id=$1 AND status='pending' AND created_at>now()-interval '10 minutes' ORDER BY created_at DESC LIMIT 1",[businessId]);
    if(pending.rowCount){await client.query("ROLLBACK");return fail("A payment prompt is already pending. Check your phone or wait 10 minutes before trying again.",409);}
    const paid=await client.query("SELECT EXISTS(SELECT 1 FROM payments WHERE business_id=$1 AND status='success') AS has_paid",[businessId]);
-   amount=paid.rows[0].has_paid?2000:(b.rows[0].registration_type==="agent"?3000:2000);
+   amount=requestedAmount;
    const plan=await client.query("SELECT id,duration_days FROM plans WHERE is_active=true ORDER BY CASE WHEN name='Business Pass' THEN 0 ELSE 1 END,created_at LIMIT 1");
    if(!plan.rowCount){await client.query("ROLLBACK");return fail("No active subscription plan is configured. Contact Admin.",409);}
    const sub=await client.query("INSERT INTO subscriptions(business_id,plan_id,status) VALUES($1,$2,'pending') RETURNING id",[businessId,plan.rows[0].id]);
