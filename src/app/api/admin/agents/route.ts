@@ -19,7 +19,7 @@ export async function POST(request:NextRequest){
   let identity:any;
   try{const response=await fetch(authBase.replace(/\/$/,"")+"/sign-up/email",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:fullName,email,password})});const payload=await response.json().catch(()=>({}));if(!response.ok||!payload.user?.id)return fail("Could not create the agent login. Check the email and initial password.",409);identity=payload.user;}
   catch(error){console.error("Agent auth account creation failed",error);return fail("Could not reach the secure account service. Please try again.",502);}
-  const inserted=await db.query("INSERT INTO app_users(auth_user_id,email,full_name,phone,status) VALUES($1,$2,$3,$4,'active') RETURNING id",[identity.id,email,fullName,phone]);userId=String(inserted.rows[0].id);
+  const inserted=await db.query("INSERT INTO app_users(auth_user_id,email,full_name,phone,status,must_change_password) VALUES($1,$2,$3,$4,'active',true) RETURNING id",[identity.id,email,fullName,phone]);userId=String(inserted.rows[0].id);
  }
  await db.query("INSERT INTO user_roles(user_id,role) VALUES($1,'agent') ON CONFLICT DO NOTHING",[userId]);
  const result=await db.query("INSERT INTO agents(user_id,status,county,town) VALUES($1,'pending',$2,$3) ON CONFLICT(user_id) DO UPDATE SET county=EXCLUDED.county,town=EXCLUDED.town RETURNING *",[userId,county,town]);
