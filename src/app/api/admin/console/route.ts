@@ -171,7 +171,7 @@ export async function PATCH(request:NextRequest){
      await client.query("UPDATE subscriptions SET status='expired' WHERE business_id=$1 AND status='active'",[id]);
      const sub=await client.query("INSERT INTO subscriptions(business_id,plan_id,status,starts_at,expires_at) VALUES($1,$2,'active',$3::timestamptz,$3::timestamptz + ($4::int * interval '1 day')) RETURNING id,starts_at,expires_at",[id,planId,startsAt,plan.rows[0].duration_days]);
      const reference=paymentReference||"ADMIN-"+crypto.randomUUID();
-     await client.query("INSERT INTO payments(business_id,subscription_id,provider,amount_kes,status,provider_reference) VALUES($1,$2,$3,$4,'paid',$5)",[id,sub.rows[0].id,"manual_"+method,amount,reference]);
+     await client.query("INSERT INTO payments(business_id,subscription_id,provider,amount_kes,status,provider_reference) VALUES($1,$2,$3,$4,'success',$5)",[id,sub.rows[0].id,"manual_"+method,amount,reference]);
      result=await client.query("UPDATE businesses SET status='active',suspension_reason=NULL,suspended_at=NULL,suspended_by_user_id=NULL,updated_at=now() WHERE id=$1 RETURNING id,status,verification_status",[id]);
      await client.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,'admin.business_approve_paid','business',$2,$3::jsonb)",[auth.user.id,id,JSON.stringify({plan_id:planId,plan_name:plan.rows[0].name,plan_price_kes:plan.rows[0].price_kes,amount_received_kes:amount,payment_method:method,payment_reference:reference,payment_notes:paymentNotes,subscription_id:sub.rows[0].id,starts_at:sub.rows[0].starts_at,expires_at:sub.rows[0].expires_at,provider:"manual_"+method})]);
      await client.query("COMMIT");
@@ -240,7 +240,7 @@ export async function PATCH(request:NextRequest){
    default:return fail("Unknown admin update.");
   }
   if(!result?.rowCount)return fail("Record not found.",404);
-  await db.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,$2,$3,$4,$5::jsonb)",[auth.user.id,"admin."+action,action.split("_")[0],id,JSON.stringify({status,...(action==="business_status"?{reason:String(body.reason||"Suspended by Admin").slice(0,1000)}:{})})]);
+  if(action!=="business_approve_paid")await db.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,$2,$3,$4,$5::jsonb)",[auth.user.id,"admin."+action,action.split("_")[0],id,JSON.stringify({status,...(action==="business_status"?{reason:String(body.reason||"Suspended by Admin").slice(0,1000)}:{})})]);
   return NextResponse.json({record:result.rows[0]});
  }catch(e){console.error("Admin update failed",e);return fail("Could not update this record.",500);}
 }
