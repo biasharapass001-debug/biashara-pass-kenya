@@ -4,7 +4,7 @@ import {db} from "@/lib/db";
 import {currentUser} from "@/lib/session";
 
 export async function GET(){
- const user=body.guest_chat===true?null:await currentUser();
+ const user=await currentUser();
  if(!user)return NextResponse.json({error:"Sign in required"},{status:401});
  const result=await db.query(`SELECT c.id,c.created_at,c.last_message_at,b.id AS business_id,b.name AS business_name,p.title AS product_title,
    COALESCE(g.buyer_name,cu.full_name) AS buyer_name,g.buyer_phone,
@@ -23,7 +23,7 @@ export async function POST(request:NextRequest){
  const business=await db.query("SELECT id,owner_user_id FROM businesses WHERE id=$1 AND status='active'",[businessId]);
  if(!business.rowCount)return NextResponse.json({error:"This shop is not currently available for chat."},{status:404});
  if(productId){const product=await db.query("SELECT id FROM products WHERE id=$1 AND business_id=$2 AND status='active'",[productId,businessId]);if(!product.rowCount)return NextResponse.json({error:"This product is no longer available."},{status:404});}
- const user=await currentUser();
+ const user=body.guest_chat===true?null:await currentUser();
  if(user){
   const created=await db.query(`INSERT INTO conversations(customer_user_id,business_id,product_id) VALUES($1,$2,$3)
    ON CONFLICT DO NOTHING RETURNING id`,[user.id,businessId,productId]);
