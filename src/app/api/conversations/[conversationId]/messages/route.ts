@@ -25,7 +25,8 @@ export async function GET(request:NextRequest,context:{params:Promise<{conversat
  if(!auth)return NextResponse.json({error:"This chat link is invalid or expired."},{status:401});
  const result=await db.query("SELECT id,sender_user_id,body,message_type,attachments,created_at,read_at,(sender_user_id=$2) AS is_mine FROM messages WHERE conversation_id=$1 ORDER BY created_at ASC LIMIT 300",[conversationId,auth.userId]);
  await db.query("UPDATE messages SET read_at=now() WHERE conversation_id=$1 AND sender_user_id<>$2 AND read_at IS NULL",[conversationId,auth.userId]);
- const meta=await db.query("SELECT b.name AS business_name,p.title AS product_title FROM conversations c JOIN businesses b ON b.id=c.business_id LEFT JOIN products p ON p.id=c.product_id WHERE c.id=$1",[conversationId]);\n return NextResponse.json({messages:result.rows,conversation:meta.rows[0]||null});
+ const meta=await db.query("SELECT b.name AS business_name,p.title AS product_title FROM conversations c JOIN businesses b ON b.id=c.business_id LEFT JOIN products p ON p.id=c.product_id WHERE c.id=$1",[conversationId]);
+ return NextResponse.json({messages:result.rows,conversation:meta.rows[0]||null});
 }
 export async function POST(request:NextRequest,context:{params:Promise<{conversationId:string}>}){
  const {conversationId}=await context.params,auth=await access(conversationId,request);
