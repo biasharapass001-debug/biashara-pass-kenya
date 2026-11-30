@@ -73,6 +73,6 @@ export default function VendorWorkspace(){
  <h3 className="inventory-heading">Your product listings</h3>
  {products.length?products.map(p=><div className="inventory-row" key={p.id}>{p.images?.[0]&&<img className="inventory-thumb" src={p.images[0]} alt=""/>}<span className="inventory-product-copy"><b>{p.title}</b><small>{money(Number(p.price_kes))}{p.old_price_kes?" · Was "+money(Number(p.old_price_kes)):""} · Stock {p.stock_quantity}</small></span><span className="status-pill">{p.status}</span>{canManage&&<button className="outline-btn" disabled={busy} onClick={()=>startEdit(p)}>Edit</button>}{canManage&&p.status==="draft"&&<button className="outline-btn" disabled={busy} onClick={()=>publishProduct(p.id)}>Publish</button>}</div>):<p>No products listed yet.</p>}
  </div></div>
- <div className="notice">Business Pass is KES 2,000 per 30 days. Your shop is reviewed by a field agent before listings become publicly visible. Payment activation will be connected in the later Daraja phase.</div>
+ <div className="notice">Business Pass renewals are KES 2,000 per 30 days. Once Admin verifies your shop, the M-Pesa payment option appears here if your subscription is inactive. Product posting unlocks only after Safaricom confirms payment.</div>
  </div>;
 }
