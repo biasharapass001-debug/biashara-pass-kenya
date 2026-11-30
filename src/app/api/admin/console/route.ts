@@ -79,8 +79,9 @@ export async function GET(){
 
 export async function POST(request:NextRequest){
  const auth=await adminUser();if("error" in auth)return fail(auth.error ?? "Administrator access required",auth.status ?? 401);
+ let action="";
  try{
-  const body=await request.json(),action=String(body.action||"");
+  const body=await request.json();action=String(body.action||"");
   let result;
   if(action==="plan_create"||action==="plan_update"){
    const {id,name,price_kes,duration_days,product_limit,is_active=true}=body;
