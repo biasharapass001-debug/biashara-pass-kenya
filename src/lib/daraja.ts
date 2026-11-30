@@ -2,10 +2,10 @@ import crypto from "node:crypto";
 
 function required(name:string){const value=process.env[name];if(!value)throw new Error("Daraja is not configured: missing "+name);return value;}
 export function normalizeMpesaPhone(value:string){
- const digits=value.replace(/\\D/g,"");
- if(/^0[17]\\d{8}$/.test(digits))return "254"+digits.slice(1);
- if(/^254[17]\\d{8}$/.test(digits))return digits;
- if(/^\\+254[17]\\d{8}$/.test(value.trim()))return digits;
+ const digits=value.trim().replace(/\D/g,"");
+ if(/^0[17]\d{8}$/.test(digits))return "254"+digits.slice(1);
+ if(/^[17]\d{8}$/.test(digits))return "254"+digits;
+ if(/^254[17]\d{8}$/.test(digits))return digits;
  throw new Error("Enter a valid Kenyan M-Pesa number, for example 07XXXXXXXX.");
 }
 export function darajaConfig(){
