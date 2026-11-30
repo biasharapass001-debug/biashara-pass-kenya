@@ -14,6 +14,7 @@ export async function POST(request:NextRequest){
   const businessId=String(body.business_id||"");
   const phone=normalizeMpesaPhone(String(body.phone||""));
   if(!businessId)return fail("Choose the business to pay for.");
+  const {token,config}=await darajaAccessToken();
   const client=await db.connect();
   let paymentId="",subscriptionId="",amount=0,accountReference="",businessName="";
   try{
@@ -36,7 +37,6 @@ export async function POST(request:NextRequest){
    await client.query("COMMIT");
   }catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
 
-  const {token,config}=await darajaAccessToken();
   const timestamp=darajaTimestamp();
   const payload={
    BusinessShortCode:config.shortcode,
