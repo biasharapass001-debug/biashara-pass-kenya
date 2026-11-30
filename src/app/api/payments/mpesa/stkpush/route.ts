@@ -1,7 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {db} from "@/lib/db";
 import {currentUser} from "@/lib/session";
-import {darajaAccessToken,darajaPassword,darajaTimestamp,makeAccountReference,normalizeMpesaPhone} from "@/lib/daraja";
+import {darajaAccessToken,darajaPassword,darajaTimestamp,makeAccountReference,normalizeMpesaPhone,parseDarajaResponse} from "@/lib/daraja";
 
 export const runtime="nodejs";
 const fail=(error:string,status=400)=>NextResponse.json({error},{status});
@@ -51,17 +51,39 @@ export async function POST(request:NextRequest){
    AccountReference:accountReference,
    TransactionDesc:"Biashara Pass "+businessName+" subscription"
   };
-  const response=await fetch(config.base+"/mpesa/stkpush/v1/processrequest",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(payload),cache:"no-store"});
-  const data=await response.json();
-  if(!response.ok||String(data.ResponseCode??"")!=="0"){
-   await db.query("UPDATE payments SET status='failed',result_description=$1 WHERE id=$2",[String(data.errorMessage||data.ResponseDescription||"Safaricom rejected the STK request").slice(0,500),paymentId]);
+  let response:Response;
+  try{
+   response=await fetch(config.base+"/mpesa/stkpush/v1/processrequest",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(payload),cache:"no-store"});
+  }catch(e){
+   const detail=e instanceof Error?e.message:"Network request failed";
+   await db.query("UPDATE payments SET status='failed',result_description=$1 WHERE id=$2",[("Could not reach Safaricom: "+detail).slice(0,500),paymentId]);
    await db.query("UPDATE subscriptions SET status='cancelled' WHERE id=$1 AND status='pending'",[subscriptionId]);
-   return fail("Safaricom could not send the payment prompt. Check the phone number and try again.",502);
+   console.error("Daraja STK network failure",detail);
+   return fail("Could not connect to Safaricom Daraja. Please try again. "+detail,502);
+  }
+  let data:Record<string,unknown>;
+  try{
+   data=await parseDarajaResponse(response,"Safaricom STK push");
+  }catch(e){
+   const detail=e instanceof Error?e.message:"Safaricom returned an unreadable response.";
+   await db.query("UPDATE payments SET status='failed',result_description=$1 WHERE id=$2",[detail.slice(0,500),paymentId]);
+   await db.query("UPDATE subscriptions SET status='cancelled' WHERE id=$1 AND status='pending'",[subscriptionId]);
+   console.error("Daraja STK response error",{httpStatus:response.status,message:detail});
+   return fail(detail,502);
+  }
+  if(String(data.ResponseCode??"")!=="0"){
+   const detail=String(data.errorMessage||data.ResponseDescription||data.ResponseCode||"Safaricom rejected the STK request.").slice(0,400);
+   await db.query("UPDATE payments SET status='failed',result_description=$1 WHERE id=$2",[detail,paymentId]);
+   await db.query("UPDATE subscriptions SET status='cancelled' WHERE id=$1 AND status='pending'",[subscriptionId]);
+   console.error("Daraja STK rejected",{responseCode:String(data.ResponseCode??""),message:detail});
+   return fail("Safaricom rejected the STK request: "+detail,502);
   }
   await db.query("UPDATE payments SET checkout_request_id=$1,merchant_request_id=$2,provider_reference=$1 WHERE id=$3",[String(data.CheckoutRequestID),String(data.MerchantRequestID||""),paymentId]);
   return NextResponse.json({success:true,message:"M-Pesa prompt sent. Enter your M-Pesa PIN on your phone to complete payment.",amount_kes:amount,checkout_request_id:data.CheckoutRequestID});
  }catch(e){
-  console.error("Daraja STK push failed",e);
-  return fail(e instanceof Error&&e.message.startsWith("Enter a valid")?e.message:"M-Pesa payment could not be started. Check Daraja configuration and try again.",500);
+  const detail=e instanceof Error?e.message:"Unknown payment error";
+  console.error("Daraja STK push failed",detail);
+  const safe= /^(Enter a valid|Daraja |Safaricom )/.test(detail);
+  return fail(safe?detail:"M-Pesa payment could not be started. "+detail,500);
  }
 }
