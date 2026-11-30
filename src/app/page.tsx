@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import MessagesWorkspace from "@/components/MessagesWorkspace";
 import VendorWorkspace from "@/components/VendorWorkspace";
 import ShopsWorkspace from "@/components/ShopsWorkspace";
-import FavouritesWorkspace from "@/components/FavouritesWorkspace";\nimport GuestChatButton from "@/components/GuestChatButton";
+import FavouritesWorkspace from "@/components/FavouritesWorkspace";
+import GuestChatButton from "@/components/GuestChatButton";
 
 type Product = { id:string; businessId:string; name:string; category:string; price:number; oldPrice:number|null; shop:string; town:string; verified:boolean; stock:string; image?:string; distance_km?:number|null };
 const categories=["Electronics","Fashion","Home & Living","Beauty","Food & Grocery","Hardware","Auto","Services"];
