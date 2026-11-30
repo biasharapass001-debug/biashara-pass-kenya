@@ -182,3 +182,21 @@ button.conversation.active{background:#f0f6f0}
 .public-contract-footer{border-top:1px solid #e2e8f0;padding-top:16px;margin-top:32px;color:#64748b;font-size:12px}
 @media(max-width:600px){.public-contract-shell{padding:12px 8px}.public-contract-card{border-radius:12px}.public-contract-signatures{grid-template-columns:1fr}.public-company-stamp{grid-column:auto;justify-content:flex-start}}
 @media print{body{background:#fff!important}.public-contract-shell{padding:0;background:#fff}.public-contract-card{max-width:none;border:0;border-radius:0;box-shadow:none;padding:0}.public-print-actions{display:none}.public-contract-terms{background:#fff;border:0;padding:0}.public-contract-footer{margin-top:20px}}
+
+
+/* Open guest chat and seller notifications */
+.seller-notification-wrap{position:relative;display:flex;justify-content:flex-end;margin:0 0 12px}
+.seller-notification-button{display:inline-flex;align-items:center;gap:8px;font-weight:800}
+.seller-notification-button i{font-style:normal;background:#b93b32;color:#fff;border-radius:20px;min-width:19px;height:19px;display:inline-grid;place-items:center;font-size:10px}
+.seller-notification-panel{position:absolute;right:0;top:calc(100% + 7px);z-index:25;width:min(370px,calc(100vw - 36px));max-height:430px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 38px #14251c20;padding:12px}
+.seller-notification-head{display:flex;align-items:center;justify-content:space-between;padding:5px 4px 10px;border-bottom:1px solid var(--line);font-size:12px}
+.seller-notification-item{width:100%;display:grid;gap:4px;text-align:left;padding:11px 8px;border:0;border-bottom:1px solid var(--line);background:#fff;color:var(--ink)}
+.seller-notification-item.unread{background:#f1f7f2}
+.seller-notification-item b{font-size:11px}.seller-notification-item span{font-size:10px;color:#5d6b61;line-height:1.5}.seller-notification-item small{font-size:9px;color:#89948c}
+.guest-chat-shell{max-width:900px;margin:18px auto}.guest-chat-shell .chat-window{min-height:520px}
+.guest-chat-shell .chat-title{display:flex;align-items:center;gap:10px}
+.guest-chat-shell .chat-title>div{display:grid;gap:4px;flex:1;min-width:0}
+.guest-chat-shell .chat-title small{font-size:10px;color:var(--muted)}
+.guest-chat-shell .chat-title .text-btn{white-space:nowrap;font-size:10px}
+.guest-chat-shell .chat-messages{min-height:300px;max-height:55vh}
+@media(max-width:560px){.guest-chat-shell .chat-title{flex-wrap:wrap}.guest-chat-shell .chat-title .text-btn{margin-left:auto}.seller-notification-panel{right:-2px}}
