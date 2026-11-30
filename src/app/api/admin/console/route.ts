@@ -45,7 +45,7 @@ export async function GET(){
    db.query(`SELECT p.id,p.business_id,b.name AS business_name,u.full_name AS owner_name,u.email AS owner_email,b.phone AS business_phone,p.amount_kes,p.phone AS payer_phone,p.provider,p.provider_reference,p.checkout_request_id,p.merchant_request_id,p.account_reference,p.result_code,p.result_description,p.status,p.created_at,s.status AS subscription_status,s.starts_at AS subscription_starts_at,s.expires_at AS subscription_expires_at FROM payments p LEFT JOIN businesses b ON b.id=p.business_id LEFT JOIN app_users u ON u.id=b.owner_user_id LEFT JOIN subscriptions s ON s.id=p.subscription_id ORDER BY p.created_at DESC LIMIT 500`),
    db.query(`SELECT p.id,p.name,p.price_kes,p.duration_days,p.product_limit,p.is_active,p.created_at,(SELECT count(*)::int FROM subscriptions s WHERE s.plan_id=p.id) AS subscriptions FROM plans p ORDER BY p.price_kes`),
    db.query(`SELECT id,code,discount_type,discount_value,max_redemptions,redeemed_count,starts_at,ends_at,is_active FROM promo_codes ORDER BY created_at DESC LIMIT 100`),
-   db.query(`SELECT a.id,a.status,a.county,a.town,u.full_name,u.email,
+   db.query(`SELECT a.id,a.status,a.county,a.town,a.created_at,u.full_name,u.email,u.phone,
     (SELECT count(*)::int FROM businesses b WHERE b.registered_by_agent_id=a.id) AS businesses_registered,
     (SELECT COALESCE(sum(amount_kes),0)::numeric FROM agent_commissions c WHERE c.agent_id=a.id AND c.status='paid') AS paid_commission,
     (SELECT COALESCE(sum(amount_kes),0)::numeric FROM agent_commissions c WHERE c.agent_id=a.id AND c.status IN ('pending','approved')) AS pending_commission
