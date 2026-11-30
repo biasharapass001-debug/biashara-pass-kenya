@@ -33,8 +33,30 @@ export default function VendorWorkspace(){
   try{
    const r=await fetch("/api/payments/mpesa/stkpush",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({business_id:shop.id,phone:paymentPhone.trim()})});
    const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not send M-Pesa prompt");
-   setNotice("M-Pesa prompt sent for KES "+Number(d.amount_kes).toLocaleString("en-KE")+". Enter your PIN on your phone. Your shop unlocks after Safaricom confirms payment.");
-  }catch(e){setError(e instanceof Error?e.message:"Could not start M-Pesa payment");}
+   const checkoutRequestId=String(d.checkout_request_id||"");
+   if(!checkoutRequestId)throw new Error("Safaricom did not return a checkout reference. Please try again.");
+   setNotice("Safaricom accepted the KES "+Number(d.amount_kes).toLocaleString("en-KE")+" request. Waiting for confirmation from your phone…");
+   for(let attempt=0;attempt<25;attempt++){
+    await new Promise(resolve=>setTimeout(resolve,3000));
+    const statusResponse=await fetch("/api/payments/mpesa/status?checkout_request_id="+encodeURIComponent(checkoutRequestId),{cache:"no-store"});
+    const statusData=await statusResponse.json();
+    if(!statusResponse.ok)throw new Error(statusData.error||"Could not check M-Pesa payment status.");
+    if(statusData.status==="success"){
+     await loadBusinesses();
+     setNotice("M-Pesa payment confirmed. Your business subscription is active.");
+     return;
+    }
+    if(statusData.status==="failed"){
+     const code=String(statusData.result_code||"");
+     let detail=String(statusData.result_description||"The payment was not completed.");
+     if(code==="1037")detail="Safaricom could not reach the phone number. Make sure the Safaricom SIM is on, has signal, and is not busy with another call or USSD session. Then retry, or use another active Safaricom M-PESA number.";
+     else if(code==="1032")detail="The M-PESA request was cancelled on the phone. You can try again when ready.";
+     else if(code==="1")detail="The M-PESA account did not have enough balance for this payment.";
+     throw new Error("M-Pesa payment failed: "+detail);
+    }
+   }
+   setNotice("The request is still awaiting Safaricom's final confirmation. Do not submit another payment yet. Check your phone and refresh this page shortly.");
+  }catch(e){setError(e instanceof Error?e.message:"Could not start or verify M-Pesa payment");}
   finally{setBusy(false);}
  }
  async function publishProduct(id:string){if(!selected)return;setBusy(true);setError("");setNotice("");try{const r=await fetch("/api/businesses/"+selected+"/products/"+id+"/publish",{method:"POST"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not publish product");await loadProducts(selected);setNotice("Product is now visible in the marketplace.")}catch(e){setError(e instanceof Error?e.message:"Could not publish product")}finally{setBusy(false)}}
