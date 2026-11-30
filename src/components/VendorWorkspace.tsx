@@ -29,6 +29,7 @@ export default function VendorWorkspace(){
  async function sendMpesaPrompt(){
   if(!shop)return;
   if(!paymentPhone.trim()){setError("Enter the M-Pesa phone number that should receive the payment prompt.");return;}
+  if(!paymentAmount.trim()||!Number.isSafeInteger(Number(paymentAmount))||Number(paymentAmount)<1){setError("Enter the amount you want to pay in Kenyan shillings.");return;}
   setBusy(true);setError("");setNotice("");
   try{
    const r=await fetch("/api/payments/mpesa/stkpush",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({business_id:shop.id,phone:paymentPhone.trim(),amount_kes:paymentAmount})});
@@ -75,7 +76,7 @@ export default function VendorWorkspace(){
  {shop&&shop.status!=="suspended"&&shop.verification_status==="verified"&&!shop.subscription_active&&<div className="vendor-access-locked" style={{borderColor:"#d69e36",background:"#fffaf0"}}>
   <b>Subscription payment required</b>
   <p>Your business has been verified. Complete the first-month subscription to activate product posting.</p>
-  <label>Amount to pay (KES)<input type="number" min="1" max="1000000" step="1" required value={paymentAmount|| (shop.registration_type==="agent"?"3000":"2000")} onChange={e=>setPaymentAmount(e.target.value)}/><small>Enter the exact amount you intend to pay. Admin will see the amount confirmed by Safaricom.</small></label>
+  <label>Amount to pay (KES)<input type="number" min="1" max="1000000" step="1" required value={paymentAmount} placeholder={shop.registration_type==="agent"?"e.g. 3000":"e.g. 2000"} onChange={e=>setPaymentAmount(e.target.value)}/><small>Enter the exact amount you intend to pay. Admin will see the amount confirmed by Safaricom.</small></label>
   <label>Number to receive the M-Pesa prompt<input type="tel" inputMode="tel" autoComplete="tel" required value={paymentPhone} onChange={e=>setPaymentPhone(e.target.value)} placeholder="Enter 07XXXXXXXX or 2547XXXXXXXX"/><small>Enter the M-Pesa number that should receive the STK prompt. It can be different from your business contact number.</small></label>
   <button type="button" className="primary-btn" disabled={busy} onClick={sendMpesaPrompt}>{busy?"Sending prompt…":"Pay with M-Pesa"}</button>
   <small>Renewals are KES 2,000 for both Direct and Agent-registered businesses. Posting unlocks only after payment confirmation.</small>
