@@ -231,14 +231,23 @@ export async function PATCH(request:NextRequest){
    case "contract_director_sign": {
     const signatureData=String(body.signature_data||"");
     if(!signatureData.startsWith("data:image/png;base64,")||!/^[A-Za-z0-9+/=]+$/.test(signatureData.slice(22))||signatureData.length>700000)return fail("A valid Director signature image is required (maximum 500 KB).");
-    const existing=await db.query("SELECT id,status,agent_signed_at,director_signed_at FROM contracts WHERE id=$1",[id]);
-    if(!existing.rowCount)return fail("Contract not found.",404);
-    if(!existing.rows[0].agent_signed_at||!["agent_signed","awaiting_admin","signed"].includes(existing.rows[0].status))return fail("The recipient must sign and submit the contract before the Director can sign it.",409);
-    if(existing.rows[0].director_signed_at)return fail("This contract has already been signed by the Director.",409);
-    const stampDate=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Nairobi",day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date());
-    const stampSvg='<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420"><ellipse cx="320" cy="210" rx="290" ry="180" fill="none" stroke="#24599a" stroke-width="12"/><ellipse cx="320" cy="210" rx="270" ry="160" fill="none" stroke="#24599a" stroke-width="4"/><text x="320" y="125" text-anchor="middle" font-family="Arial,sans-serif" font-size="38" font-weight="bold" letter-spacing="3" fill="#24599a">BIASHARA PASS</text><text x="320" y="175" text-anchor="middle" font-family="Arial,sans-serif" font-size="28" font-weight="bold" letter-spacing="5" fill="#24599a">KENYA</text><path d="M110 205H530" stroke="#24599a" stroke-width="4"/><text x="320" y="260" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="bold" fill="#24599a">OFFICIAL COMPANY STAMP</text><text x="320" y="315" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="bold" fill="#24599a">DATE: ${stampDate}</text></svg>';
-    const stampData="data:image/svg+xml,"+encodeURIComponent(stampSvg);
-    result=await db.query("UPDATE contracts SET director_signature_key=$1,director_signed_by_user_id=$2,director_signed_at=now(),company_stamp_key=$3,stamp_applied_at=now(),status='director_signed',updated_at=now() WHERE id=$4 AND director_signed_at IS NULL RETURNING id,status,director_signed_at,stamp_applied_at,company_stamp_key",[signatureData,auth.user.id,stampData,id]);
+    const client=await db.connect();
+    try{
+     await client.query("BEGIN");
+     const existing=await client.query("SELECT id,status,agent_signed_at,director_signed_at FROM contracts WHERE id=$1 FOR UPDATE",[id]);
+     if(!existing.rowCount){await client.query("ROLLBACK");return fail("Contract not found.",404);}
+     if(!existing.rows[0].agent_signed_at||!["agent_signed","awaiting_admin","signed"].includes(existing.rows[0].status)){await client.query("ROLLBACK");return fail("The recipient must sign and submit the contract before the Director can sign it.",409);}
+     if(existing.rows[0].director_signed_at){await client.query("ROLLBACK");return fail("This contract has already been signed by the Director.",409);}
+     const signed=await client.query("UPDATE contracts SET director_signature_key=$1,director_signed_by_user_id=$2,director_signed_at=now(),status='director_signed',updated_at=now() WHERE id=$3 AND director_signed_at IS NULL RETURNING id,status,director_signed_at",[signatureData,auth.user.id,id]);
+     if(!signed.rowCount)throw new Error("The Director signature could not be saved.");
+     const signedAt=new Date(signed.rows[0].director_signed_at);
+     const stampDate=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Nairobi",day:"2-digit",month:"2-digit",year:"numeric"}).format(signedAt);
+     const stampSvg=`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420"><ellipse cx="320" cy="210" rx="290" ry="180" fill="none" stroke="#24599a" stroke-width="12"/><ellipse cx="320" cy="210" rx="270" ry="160" fill="none" stroke="#24599a" stroke-width="4"/><text x="320" y="125" text-anchor="middle" font-family="Arial,sans-serif" font-size="38" font-weight="bold" letter-spacing="3" fill="#24599a">BIASHARA PASS</text><text x="320" y="175" text-anchor="middle" font-family="Arial,sans-serif" font-size="28" font-weight="bold" letter-spacing="5" fill="#24599a">KENYA</text><path d="M110 205H530" stroke="#24599a" stroke-width="4"/><text x="320" y="260" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="bold" fill="#24599a">OFFICIAL COMPANY STAMP</text><text x="320" y="315" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="bold" fill="#24599a">DATE: ${stampDate}</text></svg>`;
+     const stampData="data:image/svg+xml,"+encodeURIComponent(stampSvg);
+     result=await client.query("UPDATE contracts SET company_stamp_key=$1,stamp_applied_at=director_signed_at WHERE id=$2 RETURNING id,status,director_signed_at,stamp_applied_at,company_stamp_key",[stampData,id]);
+     await client.query("COMMIT");
+    }catch(error){try{await client.query("ROLLBACK");}catch{}throw error;}
+    finally{client.release();}
     break;
    }
    case "contract_status":
