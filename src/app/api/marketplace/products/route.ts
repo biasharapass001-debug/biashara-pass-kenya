@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   const radius=Math.min(100,Math.max(1,Number(request.nextUrl.searchParams.get("radius")||10)));
   const limit = Math.min(Number(request.nextUrl.searchParams.get("limit") || 24), 60);
   const result = await db.query(
-    `SELECT p.id, p.title, p.description, p.price_kes, p.old_price_kes, p.stock_quantity,
+    `SELECT p.id, p.title, p.description, p.price_kes, p.old_price_kes, p.stock_quantity, p.availability_status,
             p.slug, b.id AS business_id, b.name AS business_name, b.slug AS business_slug,
             b.county, b.town, b.address, b.phone, b.verification_status,
             c.name AS category, CASE WHEN $5::double precision IS NULL THEN NULL ELSE ST_Distance(b.location,ST_SetSRID(ST_MakePoint($6,$5),4326)::geography)/1000 END AS distance_km, (SELECT image_url FROM product_images pi WHERE pi.product_id=p.id ORDER BY sort_order LIMIT 1) AS image_url
