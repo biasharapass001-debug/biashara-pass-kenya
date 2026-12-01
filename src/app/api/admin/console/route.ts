@@ -46,7 +46,7 @@ export async function GET(){
    db.query(`SELECT p.id,p.name,p.price_kes,p.duration_days,p.product_limit,p.is_active,p.created_at,(SELECT count(*)::int FROM subscriptions s WHERE s.plan_id=p.id) AS subscriptions FROM plans p ORDER BY p.price_kes`),
    db.query(`SELECT id,code,discount_type,discount_value,max_redemptions,redeemed_count,starts_at,ends_at,is_active FROM promo_codes ORDER BY created_at DESC LIMIT 100`),
    db.query(`SELECT a.id,a.status,a.county,a.town,a.created_at,u.full_name,u.email,u.phone,
-    (SELECT count(*)::int FROM businesses b WHERE b.registered_by_agent_id=a.id) AS businesses_registered,
+    (SELECT count(*)::int FROM businesses b WHERE b.registered_by_agent_id=a.id) AS businesses_registered,\n    (SELECT count(*)::int FROM businesses wb WHERE wb.registered_by_agent_id=a.id AND wb.created_at >= (date_trunc('week',now() AT TIME ZONE 'Africa/Nairobi') AT TIME ZONE 'Africa/Nairobi')) AS weekly_registrations,
     (SELECT COALESCE(sum(amount_kes),0)::numeric FROM agent_commissions c WHERE c.agent_id=a.id AND c.status='paid') AS paid_commission,
     (SELECT COALESCE(sum(amount_kes),0)::numeric FROM agent_commissions c WHERE c.agent_id=a.id AND c.status IN ('pending','approved')) AS pending_commission
     FROM agents a JOIN app_users u ON u.id=a.user_id ORDER BY a.created_at DESC LIMIT 100`),
