@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import GuestChatButton from "@/components/GuestChatButton";
 
 type Review = { id:string; rating:number; comment:string; created_at:string; customer_name:string };
-type Product = { id:string; title:string; description:string; price_kes:string; old_price_kes:string|null; stock_quantity:number; business_id:string; business_name:string; town:string; county:string; phone:string|null; latitude:number|null; longitude:number|null; verification_status:string; category:string; images:string[] };
+type Product = { id:string; title:string; description:string; price_kes:string; old_price_kes:string|null; stock_quantity:number; availability_status:string; business_id:string; business_name:string; town:string; county:string; phone:string|null; latitude:number|null; longitude:number|null; verification_status:string; category:string; images:string[] };
 
 export default function ProductDetailPage() {
   const params=useParams<{productId:string}>();
@@ -68,7 +68,7 @@ export default function ProductDetailPage() {
           <div className="product-rating-summary"><b>★ {average}</b><span>{reviewCount} buyer review{reviewCount===1?"":"s"}</span></div>
           <div className="product-detail-price">{money(product.price_kes)} {product.old_price_kes&&Number(product.old_price_kes)>Number(product.price_kes)&&<><del>{money(product.old_price_kes)}</del><span className="detail-discount-badge">{Math.round((1-Number(product.price_kes)/Number(product.old_price_kes))*100)}% OFF · Save {money(String(Number(product.old_price_kes)-Number(product.price_kes)))}</span></>}</div>
           <p>{product.description||"Contact the shop for more product information."}</p>
-          <div className="product-stock">{product.stock_quantity>0?"✓ In stock":"Currently out of stock"}</div>
+          <div className="product-stock">{product.availability_status==="coming_soon"?"Coming soon":product.availability_status==="out_of_stock"?"Out of stock":"✓ In stock"}</div>
           <div className="product-shop-card"><b>{product.business_name}</b><span>{product.town}, {product.county}</span>{product.verification_status==="verified"&&<small>✓ Agent-verified business</small>}{product.phone&&<a href={"tel:"+product.phone}>Call shop</a>}<GuestChatButton businessId={product.business_id} productId={product.id} label="Chat with seller" className="primary-btn"/><a className="outline-btn" href={product.latitude!==null&&product.longitude!==null?`https://www.google.com/maps/search/?api=1&query=${product.latitude},${product.longitude}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([product.business_name,product.town,product.county,"Kenya"].filter(Boolean).join(", "))}`} target="_blank" rel="noopener noreferrer">⌖ Locate shop</a><small>Opens the shop location in Google Maps.</small></div>
         </div>
       </div>
