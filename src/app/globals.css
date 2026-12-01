@@ -200,3 +200,9 @@ button.conversation.active{background:#f0f6f0}
 .guest-chat-shell .chat-title .text-btn{white-space:nowrap;font-size:10px}
 .guest-chat-shell .chat-messages{min-height:300px;max-height:55vh}
 @media(max-width:560px){.guest-chat-shell .chat-title{flex-wrap:wrap}.guest-chat-shell .chat-title .text-btn{margin-left:auto}.seller-notification-panel{right:-2px}}
+
+/* Product-first marketplace cards */
+.product-visual{isolation:isolate}
+.product-visual img{width:100%;height:100%;object-fit:cover}
+.product-image-title{position:absolute;z-index:1;left:8px;right:8px;bottom:8px;max-height:38px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;background:#073e30e8;color:#fff;padding:7px 9px;border-radius:7px;font-size:11px;line-height:1.25;text-shadow:none}
+.product-info>b{color:var(--ink);font-size:13px;line-height:1.35}
