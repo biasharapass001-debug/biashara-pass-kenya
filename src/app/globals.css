@@ -266,3 +266,61 @@ button.conversation.active{background:#f0f6f0}
 .product-visual .availability-badge.is-coming-soon{background:#fff4d9;color:#865d12}
 .product-stock{display:inline-flex;width:max-content;padding:7px 11px;border-radius:30px;background:#e5f5e9;color:#17623a}
 .product-detail-info .product-stock:has(+ *){margin-bottom:14px}
+
+/* Biashara Pass Christmas Edition — festive styling across every workspace */
+:root{--green:#075333;--deep:#063b28;--gold:#f0c65d;--ink:#17251f;--muted:#6e786f;--line:#eadfce;--paper:#fff9f1}
+body{background:#fff9f1}
+.christmas-season{position:relative;min-height:100vh;isolation:isolate}
+.christmas-season:before{content:"";position:fixed;inset:0 0 auto;height:8px;z-index:60;pointer-events:none;background:linear-gradient(90deg,#075333 0 25%,#d7a83c 25% 28%,#a9282d 28% 31%,#075333 31% 62%,#d7a83c 62% 65%,#a9282d 65% 68%,#075333 68%)}
+.christmas-corner{position:fixed;top:78px;z-index:40;pointer-events:none;font-size:22px;opacity:.76;filter:drop-shadow(0 2px 4px #173c2425)}
+.christmas-corner-left{left:8px}.christmas-corner-right{right:8px}
+.festive-announcement{min-height:42px;padding:7px clamp(14px,4vw,55px);display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;background:#06452d;color:#fff7df;font-size:12px;font-weight:700;letter-spacing:.1px}
+.festive-announcement>span:first-child{color:#f5d16e}.festive-announcement b{font-weight:800}.festive-greeting{margin-left:auto;color:#f8e4a7}
+.topbar{background:#fff8ec;border-color:#e8d8bc}
+.brand-mark{background:#075333}
+.festive-nav{min-height:44px;display:flex;align-items:center;justify-content:center;gap:clamp(8px,2.5vw,34px);padding:5px 16px;background:#075333;color:white;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.festive-nav button{border:0;background:transparent;color:#fff;font-size:11px;font-weight:800;padding:8px 10px;border-radius:7px}
+.festive-nav button:hover,.festive-nav button:focus-visible{background:#ffffff20;outline:none}
+.layout{background:#fff9f1}
+.sidebar{background:#fffaf2;border-color:#eadfce}
+.nav-item.active{background:#e7f0e7;color:#075333}
+.side-bottom{background:#f7efdf}
+.content{background:#fff9f1}
+.christmas-hero{position:relative;isolation:isolate;min-height:330px;border-radius:0;background:radial-gradient(ellipse at 70% 40%,#276b43 0,#0b5637 38%,#063d2a 100%);border:1px solid #174d32;box-shadow:inset 0 0 90px #f0c65d16;overflow:hidden;padding:38px 42px}
+.christmas-hero:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;background:radial-gradient(circle at 12% 20%,#f6d77a 0 1px,transparent 3px),radial-gradient(circle at 22% 65%,#fff0bf 0 1px,transparent 3px),radial-gradient(circle at 84% 20%,#f6d77a 0 2px,transparent 4px),radial-gradient(circle at 62% 82%,#fff0bf 0 1px,transparent 3px),linear-gradient(110deg,transparent 55%,#f3c75d12)}
+.christmas-hero:after{content:"✦  ❄  ✧  ✳  ❄  ✦  ✧";position:absolute;top:12px;left:0;right:0;text-align:center;color:#f6d77a;letter-spacing:clamp(12px,3vw,40px);font-size:17px;opacity:.8;pointer-events:none}
+.christmas-hero .hero-copy{max-width:570px}
+.christmas-hero .eyebrow{color:#f3d47d}
+.christmas-hero h1{font-family:Georgia,serif;font-size:clamp(36px,4.4vw,59px);line-height:1.04;letter-spacing:-1.7px;margin:16px 0;color:#fff9e9;text-shadow:0 2px 15px #001c10}
+.christmas-hero h1 em{color:#f5cc65;font-size:1.12em;font-style:italic}
+.christmas-hero .hero-copy>p{color:#f7ecd5;font-size:14px;max-width:410px}
+.christmas-hero .searchbar{max-width:600px;box-shadow:0 8px 24px #001b1238}
+.christmas-hero .searchbar button:last-child{background:#f3c85d;color:#173c29}
+.christmas-hero .hero-note{color:#f8e8bd}
+.christmas-hero-art{display:block!important;position:absolute;right:20px;top:0;bottom:0;width:40%;min-width:240px;background:radial-gradient(circle at 60% 50%,#f1c65c2c,transparent 60%)}
+.christmas-gift{position:absolute;filter:drop-shadow(0 12px 12px #00190f60);font-size:clamp(62px,8vw,112px)}
+.gift-one{right:18%;top:20%;transform:rotate(-9deg)}.gift-two{right:49%;top:35%;font-size:clamp(76px,9vw,125px)}.gift-three{right:2%;bottom:9%;font-size:clamp(58px,7vw,95px);transform:rotate(9deg)}
+.christmas-offer-tag{position:absolute;left:0;top:27%;background:linear-gradient(145deg,#c5262e,#8d101d);border:2px solid #f1cc6b;color:white;border-radius:12px;padding:12px 17px;text-align:center;font-family:Georgia,serif;font-size:16px;line-height:1.2;transform:rotate(-5deg);box-shadow:0 8px 20px #00190f55}
+.christmas-offer-tag strong{font-size:23px;color:#ffe5a0}
+.christmas-sparkle{position:absolute;color:#f6d77a;font-size:27px}.sparkle-one{right:8%;top:12%}.sparkle-two{left:18%;bottom:10%}
+.festive-benefits{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:0 0 28px;background:#f8edda;border:1px solid #efdfc3;border-radius:0 0 17px 17px;padding:17px 10px}
+.festive-benefits>div{display:grid;grid-template-columns:40px 1fr;column-gap:9px;align-items:center;padding:4px 13px;border-right:1px solid #e2cfad}
+.festive-benefits>div:last-child{border:0}
+.festive-benefits span{grid-row:span 2;font-size:25px;text-align:center}
+.festive-benefits b{font-size:11px;color:#20352a}.festive-benefits small{font-size:10px;color:#68756b}
+.festive-section-head{margin:26px 0 16px}
+.festive-section-head h2{color:#075333;font-size:25px}
+.festive-section-head p{font-size:12px;color:#6f786f;margin:5px 0 0}
+.product-card{border-color:#eee2d1;box-shadow:0 4px 14px #684c2510}
+.product-visual .availability-badge.is-in-stock{background:#079b31;color:white}
+.product-visual .availability-badge.is-out-of-stock{background:#df2025;color:white}
+.product-visual .availability-badge.is-coming-soon{background:#8735c6;color:white}
+.product-info .product-discount-badge{background:#fff0df;color:#ad3b2e;border-color:#f1d2b0}
+.benefits{background:#f8edda}
+.panel,.form-card,.stat-card,.admin-tile,.chat-layout,.product-review-card,.product-shop-card{border-color:#eadfce}
+.primary-btn,.chat-compose button{background:#075333;border-color:#075333}
+.gold-btn{background:#f0c65d;border-color:#e3b64f;color:#173c29}
+.auth-page{background:radial-gradient(circle at top,#f8edda,#e7efe6)}
+@media(max-width:900px){.christmas-hero-art{opacity:.58;right:-10px;width:43%}.christmas-hero .hero-copy{max-width:65%}.festive-benefits{grid-template-columns:repeat(2,1fr)}.festive-benefits>div:nth-child(2){border-right:0}.festive-benefits>div:nth-child(-n+2){border-bottom:1px solid #e2cfad;padding-bottom:12px}.festive-benefits>div:nth-child(n+3){padding-top:12px}}
+@media(max-width:680px){.festive-announcement{gap:7px;font-size:10px;text-align:center}.festive-greeting{display:none}.festive-nav{justify-content:flex-start}.christmas-corner{top:70px;font-size:17px}.christmas-hero{padding:26px 19px;min-height:0}.christmas-hero .hero-copy{max-width:100%}.christmas-hero h1{font-size:38px}.christmas-hero-art{position:absolute;right:-25px;top:0;bottom:0;width:42%;min-width:0;opacity:.28;pointer-events:none}.christmas-offer-tag{display:none}.christmas-gift{font-size:58px}.gift-two{font-size:68px}.gift-three{font-size:50px}.festive-benefits{padding:12px 6px}.festive-benefits>div{padding:8px 5px;grid-template-columns:30px 1fr;column-gap:6px}.festive-benefits span{font-size:20px}.festive-benefits b{font-size:9px}.festive-benefits small{font-size:9px}.festive-section-head h2{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.product-card{transition:none}.product-card:hover{transform:none}}
