@@ -25,16 +25,21 @@ function validateProduct(body: any) {
   const price = Number(body.price_kes);
   const oldPrice = body.old_price_kes === null || body.old_price_kes === undefined || body.old_price_kes === "" ? null : Number(body.old_price_kes);
   const stock = Number(body.stock_quantity ?? 0);
+  const availabilityStatus = String(body.availability_status || (stock > 0 ? "in_stock" : "out_of_stock"));
   const images = Array.isArray(body.images) ? body.images : [];
   if (title.length < 2 || !Number.isFinite(price) || price <= 0)
     return { error: "A product title and positive KES selling price are required." };
   if (oldPrice !== null && (!Number.isFinite(oldPrice) || oldPrice <= price))
     return { error: "The original price must be higher than the new selling price to show a discount." };
+  if (!["in_stock","out_of_stock","coming_soon"].includes(availabilityStatus))
+    return { error: "Choose In stock, Out of stock or Coming soon." };
+  if (availabilityStatus === "in_stock" && (!Number.isInteger(stock) || stock < 1))
+    return { error: "Enter at least one available unit for an in-stock product." };
   if (!Number.isInteger(stock) || stock < 0)
     return { error: "Stock quantity must be zero or a positive whole number." };
   if (images.length > 5 || images.some((image: unknown) => !imageIsValid(image)))
     return { error: "Add up to 5 valid product photos. Each photo must be under 700 KB after compression." };
-  return { title, price, oldPrice, stock, images };
+  return { title, price, oldPrice, stock, availabilityStatus, images };
 }
 
 async function categoryId(slug: unknown) {
@@ -75,9 +80,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ bu
 
     const slug = values.title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70) + "-" + Math.random().toString(36).slice(2, 6);
     const result = await client.query(
-      `INSERT INTO products(business_id,category_id,title,slug,description,price_kes,old_price_kes,stock_quantity,status)
-       VALUES($1,$2,$3,$4,$5,$6,$7,$8,'draft') RETURNING *`,
-      [businessId, category, values.title, slug, String(body.description || ""), values.price, values.oldPrice, values.stock]
+      `INSERT INTO products(business_id,category_id,title,slug,description,price_kes,old_price_kes,stock_quantity,availability_status,status)
+       VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'draft') RETURNING *`,
+      [businessId, category, values.title, slug, String(body.description || ""), values.price, values.oldPrice, values.stock, values.availabilityStatus]
     );
     for (let i = 0; i < values.images.length; i++)
       await client.query("INSERT INTO product_images(product_id,image_url,sort_order) VALUES($1,$2,$3)", [result.rows[0].id, values.images[i], i]);
@@ -114,9 +119,9 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ bus
     const access = await eligibleBusiness(businessId, user.id, client);
     if ("error" in access) { await client.query("ROLLBACK"); return NextResponse.json({ error: access.error }, { status: access.status }); }
     const updated = await client.query(
-      `UPDATE products SET category_id=$3,title=$4,description=$5,price_kes=$6,old_price_kes=$7,stock_quantity=$8,updated_at=now()
+      `UPDATE products SET category_id=$3,title=$4,description=$5,price_kes=$6,old_price_kes=$7,stock_quantity=$8,availability_status=$9,updated_at=now()
        WHERE id=$1 AND business_id=$2 AND status<>'removed' RETURNING *`,
-      [productId, businessId, category, values.title, String(body.description || ""), values.price, values.oldPrice, values.stock]
+      [productId, businessId, category, values.title, String(body.description || ""), values.price, values.oldPrice, values.stock, values.availabilityStatus]
     );
     if (!updated.rowCount) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Product not found." }, { status: 404 }); }
     await client.query("DELETE FROM product_images WHERE product_id=$1", [productId]);
@@ -138,7 +143,7 @@ export async function GET(_: Request, context: { params: Promise<{ businessId: s
   const owned = await db.query("SELECT id FROM businesses WHERE id=$1 AND owner_user_id=$2", [businessId, user.id]);
   if (!owned.rowCount) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const products = await db.query(
-    `SELECT p.id,p.title,p.description,p.price_kes,p.old_price_kes,p.stock_quantity,p.status,p.created_at,c.slug AS category_slug,
+    `SELECT p.id,p.title,p.description,p.price_kes,p.old_price_kes,p.stock_quantity,p.availability_status,p.status,p.created_at,c.slug AS category_slug,
       COALESCE((SELECT json_agg(pi.image_url ORDER BY pi.sort_order) FROM product_images pi WHERE pi.product_id=p.id),'[]'::json) AS images
      FROM products p LEFT JOIN categories c ON c.id=p.category_id
      WHERE p.business_id=$1 ORDER BY p.created_at DESC`, [businessId]
