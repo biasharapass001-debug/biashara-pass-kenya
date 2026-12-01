@@ -2,6 +2,7 @@
 
 import { useEffect, useState, FormEvent } from "react";
 import { useParams } from "next/navigation";
+import GuestChatButton from "@/components/GuestChatButton";
 
 type Review = { id:string; rating:number; comment:string; created_at:string; customer_name:string };
 type Product = { id:string; title:string; description:string; price_kes:string; old_price_kes:string|null; stock_quantity:number; business_id:string; business_name:string; town:string; county:string; phone:string|null; latitude:number|null; longitude:number|null; verification_status:string; category:string; images:string[] };
@@ -68,7 +69,7 @@ export default function ProductDetailPage() {
           <div className="product-detail-price">{money(product.price_kes)} {product.old_price_kes&&Number(product.old_price_kes)>Number(product.price_kes)&&<><del>{money(product.old_price_kes)}</del><span className="detail-discount-badge">{Math.round((1-Number(product.price_kes)/Number(product.old_price_kes))*100)}% OFF · Save {money(String(Number(product.old_price_kes)-Number(product.price_kes)))}</span></>}</div>
           <p>{product.description||"Contact the shop for more product information."}</p>
           <div className="product-stock">{product.stock_quantity>0?"✓ In stock":"Currently out of stock"}</div>
-          <div className="product-shop-card"><b>{product.business_name}</b><span>{product.town}, {product.county}</span>{product.verification_status==="verified"&&<small>✓ Agent-verified business</small>}{product.phone&&<a href={"tel:"+product.phone}>Call shop</a>}<button className="primary-btn" onClick={async()=>{const r=await fetch("/api/conversations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({business_id:product.business_id,product_id:product.id})});if(r.status===401){window.location.assign("/auth/sign-in");return;}if(r.ok)window.location.assign("/messages");else window.alert("Could not start a chat. Please try again.");}}>Chat with seller</button><a className="outline-btn" href={product.latitude!==null&&product.longitude!==null?`https://www.google.com/maps/search/?api=1&query=${product.latitude},${product.longitude}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([product.business_name,product.town,product.county,"Kenya"].filter(Boolean).join(", "))}`} target="_blank" rel="noopener noreferrer">⌖ Locate shop</a><small>Opens the shop location in Google Maps.</small></div>
+          <div className="product-shop-card"><b>{product.business_name}</b><span>{product.town}, {product.county}</span>{product.verification_status==="verified"&&<small>✓ Agent-verified business</small>}{product.phone&&<a href={"tel:"+product.phone}>Call shop</a>}<GuestChatButton businessId={product.business_id} productId={product.id} label="Chat with seller" className="primary-btn"/><a className="outline-btn" href={product.latitude!==null&&product.longitude!==null?`https://www.google.com/maps/search/?api=1&query=${product.latitude},${product.longitude}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([product.business_name,product.town,product.county,"Kenya"].filter(Boolean).join(", "))}`} target="_blank" rel="noopener noreferrer">⌖ Locate shop</a><small>Opens the shop location in Google Maps.</small></div>
         </div>
       </div>
       <section className="product-reviews-section">
