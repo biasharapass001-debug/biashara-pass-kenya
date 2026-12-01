@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export async function GET(_: NextRequest, context: { params: Promise<{ productId: string }> }) {
   const { productId } = await context.params;
   const product = await db.query(
-    `SELECT p.id,p.title,p.description,p.price_kes,p.old_price_kes,p.stock_quantity,
+    `SELECT p.id,p.title,p.description,p.price_kes,p.old_price_kes,p.stock_quantity,p.availability_status,
             b.id AS business_id,b.name AS business_name,b.town,b.county,b.phone,b.verification_status,\n            ST_Y(b.location::geometry) AS latitude, ST_X(b.location::geometry) AS longitude,
             c.name AS category,
             COALESCE((SELECT json_agg(pi.image_url ORDER BY pi.sort_order) FROM product_images pi WHERE pi.product_id=p.id),'[]'::json) AS images
