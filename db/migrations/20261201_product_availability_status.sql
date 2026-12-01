@@ -1,0 +1,1 @@
+ALTER TABLE products ADD COLUMN IF NOT EXISTS availability_status text NOT NULL DEFAULT 'in_stock' CHECK (availability_status IN ('in_stock','out_of_stock','coming_soon')); UPDATE products SET availability_status = CASE WHEN COALESCE(stock_quantity,0) > 0 THEN 'in_stock' ELSE 'out_of_stock' END WHERE availability_status = 'in_stock';
