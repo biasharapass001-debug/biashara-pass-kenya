@@ -207,3 +207,20 @@ button.conversation.active{background:#f0f6f0}
 .product-info .product-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;width:100%;min-height:36px;color:var(--ink);font-size:13px;line-height:1.4;font-weight:800;overflow-wrap:anywhere}
 .product-info>small{line-height:1.35}
 .product-info>strong{margin-top:2px}
+
+
+/* Marketplace product cards: photo first, then tidy product details. */
+.product-card{display:flex;flex-direction:column;min-width:0;height:100%;transition:transform .16s ease,box-shadow .16s ease}
+.product-card:hover{transform:translateY(-2px);box-shadow:0 10px 26px #173e2812}
+.product-visual{height:auto;aspect-ratio:4/3;min-height:0;overflow:hidden;flex:0 0 auto;background:#f0f3ef}
+.product-visual img{display:block;width:100%;height:100%;object-fit:cover}
+.product-info{flex:1;min-width:0;align-items:stretch;gap:7px;padding:13px}
+.product-info .product-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;width:100%;min-height:38px;margin:0;color:var(--ink);font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;line-height:1.45;font-weight:800;overflow-wrap:anywhere}
+.product-info .product-category{font-size:10px;line-height:1.35;color:var(--muted)}
+.product-price-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-height:23px}
+.product-price-row strong{color:var(--green);font-size:16px;line-height:1.3}
+.product-price-row del{font-size:10px;color:#89948d}
+.product-info .product-shop{font-size:10px;line-height:1.45;min-height:28px;overflow-wrap:anywhere}
+.product-info .product-distance,.product-info .verified{font-size:9px;line-height:1.4}
+.product-info>button.text-btn{align-self:flex-start;padding:3px 0;text-align:left}
+@media(max-width:680px){.product-visual{aspect-ratio:4/3;height:auto}.product-info{padding:10px;gap:6px}.product-info .product-name{font-size:11px;min-height:32px}.product-price-row strong{font-size:14px}}
