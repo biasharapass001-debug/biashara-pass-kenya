@@ -1,10 +1,10 @@
 import MarketplaceHome from "@/components/MarketplaceHome";
 import {db} from "@/lib/db";
 
-export const revalidate = 30;
+export const revalidate = 60;
 
 export default async function HomePage(){
- let initialProducts=[];
+ let initialProducts: Array<{id:string;businessId:string;name:string;category:string;price:number;oldPrice:number|null;shop:string;town:string;verified:boolean;stock:string;image?:string;distance_km:number|null}> = [];
  try{
   const result=await db.query(`SELECT p.id,p.title,p.price_kes,p.old_price_kes,p.stock_quantity,
     b.id AS business_id,b.name AS business_name,b.county,b.town,b.verification_status,
