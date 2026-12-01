@@ -1,0 +1,31 @@
+"use client";
+import {useEffect,useState} from "react";
+type Agent={agent_id:string;full_name:string;email:string;phone:string|null;county:string|null;town:string|null;weekly_registrations:number};
+type Template={id:string;name:string;body:string};
+type Sent={id:string;agent_id:string;contract_reference:string;recipient_name:string;recipient_email:string;signing_token:string;invite_expires_at:string};
+export default function SendAgentContractsPage(){
+ const [agents,setAgents]=useState<Agent[]>([]),[templates,setTemplates]=useState<Template[]>([]),[selected,setSelected]=useState<string[]>([]),[templateId,setTemplateId]=useState(""),[sent,setSent]=useState<Sent[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ async function load(){setLoading(true);try{const r=await fetch("/api/admin/agent-contracts",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not load agents");setAgents(d.agents||[]);setTemplates(d.templates||[]);if(!templateId){const field=(d.templates||[]).find((t:Template)=>/field/i.test(t.name));setTemplateId(field?.id||(d.templates||[])[0]?.id||"");}}catch(e){setError(e instanceof Error?e.message:"Could not load agents");}finally{setLoading(false);}}
+ useEffect(()=>{load();},[]);
+ function toggle(id:string){setSelected(v=>v.includes(id)?v.filter(x=>x!==id):[...v,id]);}
+ async function send(){setBusy(true);setError("");setNotice("");try{const r=await fetch("/api/admin/agent-contracts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({agent_ids:selected,template_id:templateId})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not send contracts");setSent(d.contracts||[]);setSelected([]);setNotice("Contracts created. Share each private signing link with the correct agent.");}catch(e){setError(e instanceof Error?e.message:"Could not send contracts");}finally{setBusy(false);}}
+ const origin=typeof window!=="undefined"?window.location.origin:"";
+ return <main className="auth-page" style={{display:"block",minHeight:"100vh",padding:"28px 18px"}}><div style={{maxWidth:1050,margin:"0 auto"}}>
+  <a href="/staff/admin" className="outline-btn">← Back to Admin</a><header style={{margin:"24px 0"}}><span className="eyebrow green">CONTRACT MANAGEMENT</span><h1>Send contracts to existing agents</h1><p>Select currently active agents and issue individual private signing links. Each contract is stored separately and can be tracked in the Contracts queue.</p></header>
+  {error&&<div className="auth-error" role="alert">{error}</div>}{notice&&<div className="admin-success" role="status">{notice}</div>}
+  <section className="panel" style={{padding:20,marginBottom:20}}>
+   <div className="admin-kpis"><div className="admin-kpi"><small>Active agents</small><b>{agents.length}</b></div><div className="admin-kpi"><small>Selected</small><b>{selected.length}</b></div><div className="admin-kpi"><small>Weekly target</small><b>10 businesses</b></div></div>
+   <label style={{display:"block",margin:"16px 0"}}>Contract template<select style={{display:"block",width:"100%",padding:12,marginTop:6}} value={templateId} onChange={e=>setTemplateId(e.target.value)}><option value="">Choose a template</option>{templates.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+   <div className="admin-module-actions"><button type="button" className="outline-btn" onClick={()=>setSelected(agents.map(a=>a.agent_id))}>Select all</button><button type="button" className="outline-btn" onClick={()=>setSelected([])}>Clear selection</button><button type="button" className="outline-btn" onClick={load}>Refresh agents</button></div>
+   {loading?<p>Loading active agents…</p>:agents.map(a=><label key={a.agent_id} style={{display:"flex",gap:12,alignItems:"center",padding:"13px 4px",borderBottom:"1px solid #e5e7eb"}}>
+    <input type="checkbox" checked={selected.includes(a.agent_id)} onChange={()=>toggle(a.agent_id)}/>
+    <span style={{flex:1}}><b>{a.full_name}</b><small style={{display:"block",color:"#64748b"}}>{a.email} · {a.town||"Area not set"}, {a.county||"County not set"}</small></span>
+    <span style={{textAlign:"right"}}><b>{a.weekly_registrations}/10</b><small style={{display:"block",color:a.weekly_registrations>=10?"#15803d":"#b45309"}}>this week</small></span>
+   </label>)}
+   {!loading&&!agents.length&&<p>No active agents found.</p>}
+   <button type="button" className="primary-btn" style={{marginTop:18}} disabled={busy||!selected.length||!templateId} onClick={send}>{busy?"Creating contracts…":"Create and send "+selected.length+" contract(s)"}</button>
+   <p className="admin-muted">A separate secure link is generated for each agent. Links expire after 14 days. This page does not email automatically; use the share controls below to send links.</p>
+  </section>
+  {sent.length>0&&<section className="panel" style={{padding:20}}><h2>Signing links ready</h2>{sent.map(c=>{const url=origin+"/contracts/sign/"+c.signing_token;return <article key={c.id} style={{padding:"14px 0",borderBottom:"1px solid #e5e7eb"}}><b>{c.recipient_name}</b><small style={{display:"block",color:"#64748b"}}>{c.recipient_email} · {c.contract_reference}</small><input readOnly value={url} onFocus={e=>e.currentTarget.select()} style={{width:"100%",padding:10,margin:"8px 0",border:"1px solid #cbd5e1",borderRadius:8}}/><div className="admin-module-actions"><button type="button" className="outline-btn" onClick={()=>navigator.clipboard.writeText(url)}>Copy link</button><a className="primary-btn" href={"https://wa.me/?text="+encodeURIComponent("Hello "+c.recipient_name+", please review and sign your Biashara Pass Kenya agent agreement: "+url)} target="_blank" rel="noreferrer">Share on WhatsApp</a><a className="outline-btn" href={"mailto:"+encodeURIComponent(c.recipient_email)+"?subject="+encodeURIComponent("Biashara Pass Kenya agent agreement")+"&body="+encodeURIComponent("Please review and sign your agreement: "+url)}>Email link</a></div></article>})}</section>}
+ </div></main>;
+}

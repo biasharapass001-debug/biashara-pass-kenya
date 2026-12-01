@@ -62,7 +62,7 @@ export async function GET(){
   (SELECT COALESCE(sum(c.amount_kes),0)::numeric FROM agent_commissions c WHERE c.agent_id=a.id AND c.business_id=b.id AND c.status='paid') AS paid_commission,
   (SELECT COALESCE(sum(c.amount_kes),0)::numeric FROM agent_commissions c WHERE c.agent_id=a.id AND c.business_id=b.id AND c.status IN ('pending','approved')) AS pending_commission
   FROM businesses b JOIN agents a ON a.id=b.registered_by_agent_id LEFT JOIN app_users u ON u.id=b.owner_user_id WHERE a.user_id=$1 ORDER BY b.created_at DESC`,[user.id]);
- const stats=await db.query(`SELECT count(*)::int AS businesses_registered,count(*) FILTER(WHERE b.verification_status='pending')::int AS pending_verification,count(*) FILTER(WHERE b.verification_status='verified')::int AS verified_businesses,
+ const stats=await db.query(`SELECT count(*)::int AS businesses_registered,count(*) FILTER(WHERE b.verification_status='pending')::int AS pending_verification,count(*) FILTER(WHERE b.verification_status='verified')::int AS verified_businesses,(SELECT count(*)::int FROM businesses wb WHERE wb.registered_by_agent_id=a.id AND wb.created_at >= (date_trunc('week',now() AT TIME ZONE 'Africa/Nairobi') AT TIME ZONE 'Africa/Nairobi')) AS weekly_registrations,
   COALESCE((SELECT sum(amount_kes) FROM agent_commissions WHERE agent_id=a.id AND status='paid'),0)::numeric AS paid_commission,COALESCE((SELECT sum(amount_kes) FROM agent_commissions WHERE agent_id=a.id AND status IN ('pending','approved')),0)::numeric AS pending_commission
   FROM agents a LEFT JOIN businesses b ON b.registered_by_agent_id=a.id WHERE a.user_id=$1 GROUP BY a.id`,[user.id]);
  return NextResponse.json({businesses:r.rows,stats:stats.rows[0]||{}});
