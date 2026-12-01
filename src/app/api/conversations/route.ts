@@ -32,8 +32,8 @@ export async function POST(request:NextRequest){
   if(!id)return NextResponse.json({error:"Could not start the conversation."},{status:500});
   return NextResponse.json({conversation_id:id,guest:false},{status:201});
  }
- const buyerName=String(body.buyer_name||"").trim().slice(0,100),buyerPhone=String(body.buyer_phone||"").replace(/[\\s()-]/g,"").slice(0,20);
- if(buyerName.length<2||buyerPhone.length<9||buyerPhone.length>16||!/^\\+?\\d+$/.test(buyerPhone))
+ const buyerName=String(body.buyer_name||"").trim().slice(0,100),buyerPhone=String(body.buyer_phone||"").replace(/[\s()-]/g,"").slice(0,20);
+ if(buyerName.length<2||buyerPhone.length<9||buyerPhone.length>16||!/^\+?\d+$/.test(buyerPhone))
   return NextResponse.json({error:"Enter your name and a valid phone number so the seller can identify and contact you."},{status:400});
  const recent=await db.query("SELECT count(*)::int AS n FROM guest_conversation_access WHERE buyer_phone=$1 AND created_at>now()-interval '1 day'",[buyerPhone]);
  if(Number(recent.rows[0]?.n||0)>=10)return NextResponse.json({error:"You have started several chats today. Please try again later."},{status:429});
