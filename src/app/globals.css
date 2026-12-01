@@ -224,3 +224,16 @@ button.conversation.active{background:#f0f6f0}
 .product-info .product-distance,.product-info .verified{font-size:9px;line-height:1.4}
 .product-info>button.text-btn{align-self:flex-start;padding:3px 0;text-align:left}
 @media(max-width:680px){.product-visual{aspect-ratio:4/3;height:auto}.product-info{padding:10px;gap:6px}.product-info .product-name{font-size:11px;min-height:32px}.product-price-row strong{font-size:14px}}
+
+
+/* Inline guest seller chat */
+.guest-inline-backdrop{z-index:30}
+.guest-inline-modal{width:min(520px,100%);max-height:min(88vh,760px);overflow:auto;padding:24px 20px 16px;gap:10px}
+.guest-inline-modal>form{display:flex;flex-direction:column;gap:12px}
+.guest-inline-modal .chat-title{padding:8px 24px 12px 0}
+.guest-inline-modal .chat-messages{min-height:170px;max-height:42vh;overflow-y:auto;padding:12px 4px}
+.guest-inline-modal .chat-compose{padding:10px 0}
+.guest-inline-modal .chat-disclaimer{padding:0 0 4px}
+.guest-inline-modal .close{z-index:1}
+.guest-inline-modal .chat-empty{font-size:11px;color:var(--muted);text-align:center;margin:auto;padding:20px}
+@media(max-width:600px){.guest-inline-backdrop{padding:0;place-items:stretch}.guest-inline-modal{width:100%;height:100%;max-height:100%;border-radius:0;padding:54px 16px 16px}.guest-inline-modal .chat-messages{max-height:none;flex:1}.guest-inline-modal .chat-compose{padding:12px 0}}
