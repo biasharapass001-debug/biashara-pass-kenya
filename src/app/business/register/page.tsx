@@ -117,6 +117,7 @@ export default function BusinessRegisterPage() {
       <form className="auth-card" style={{ width: "min(720px, 100%)" }} onSubmit={submit}>
         <Link href="/" className="auth-brand">BIASHARA <b>PASS</b> KENYA</Link>
         <span className="eyebrow green">BUSINESS OWNER REGISTRATION</span>
+        <div className="bp-trial-inline"><b>🎉 FREE REGISTRATION + FREE TRIAL</b><span>For new business registrations until 10 December 2026 at 11:59 PM Kenya time.</span><small>Subject to business verification, approval and platform rules.</small></div>
         <h1>Register your business</h1>
         <p>Create your owner login and submit your physical shop for verification. Your details will appear in the admin review workspace.</p>
 
