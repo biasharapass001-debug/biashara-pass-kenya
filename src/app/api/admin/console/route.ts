@@ -19,17 +19,18 @@ export async function GET(){
     (SELECT count(*)::int FROM reports WHERE status='open') AS open_reports,
     (SELECT COALESCE(sum(amount_kes),0)::numeric AS revenue FROM payments WHERE lower(status) IN ('paid','success','completed')) AS revenue,
     (SELECT count(*)::int FROM subscriptions WHERE status='active' AND expires_at>now()) AS active_subscriptions,
+    (SELECT count(*)::int FROM subscriptions WHERE status='active' AND is_trial=true AND expires_at>now()) AS active_trials,
     (SELECT count(*)::int FROM payments WHERE lower(status) IN ('pending','processing')) AS pending_payments,
     (SELECT count(*)::int FROM subscriptions WHERE expires_at<now()) AS expired_subscriptions,
     (SELECT count(*)::int FROM subscriptions WHERE expires_at BETWEEN now() AND now()+interval '7 days' AND status='active') AS expiring_soon,
     (SELECT count(*)::int FROM businesses WHERE created_at>now()-interval '30 days') AS new_businesses_30d`),
    db.query(`SELECT b.id,b.name,b.phone,b.county,b.town,b.address,b.status,b.verification_status,b.created_at,u.full_name AS owner_name,u.email AS owner_email,
-    s.status AS subscription_status,s.expires_at,p.name AS plan_name,s.plan_id,b.suspension_reason,b.registration_type,b.registered_by_agent_id,(SELECT au.full_name FROM agents ag JOIN app_users au ON au.id=ag.user_id WHERE ag.id=b.registered_by_agent_id) AS registered_agent_name,EXISTS(SELECT 1 FROM subscriptions sx WHERE sx.business_id=b.id AND sx.status='active' AND sx.expires_at>now()) AS subscription_active
+    s.status AS subscription_status,s.expires_at,s.is_trial AS subscription_is_trial,p.name AS plan_name,s.plan_id,b.suspension_reason,b.registration_type,b.registered_by_agent_id,(SELECT au.full_name FROM agents ag JOIN app_users au ON au.id=ag.user_id WHERE ag.id=b.registered_by_agent_id) AS registered_agent_name,EXISTS(SELECT 1 FROM subscriptions sx WHERE sx.business_id=b.id AND sx.status='active' AND sx.expires_at>now()) AS subscription_active
     FROM businesses b LEFT JOIN app_users u ON u.id=b.owner_user_id
     LEFT JOIN LATERAL (SELECT * FROM subscriptions WHERE business_id=b.id ORDER BY created_at DESC LIMIT 1) s ON true
     LEFT JOIN plans p ON p.id=s.plan_id ORDER BY b.created_at DESC LIMIT 150`),
    db.query(`SELECT b.id,b.name,b.phone,b.county,b.town,b.address,b.status,b.verification_status,b.created_at,u.full_name AS owner_name,u.email AS owner_email,
-    s.status AS subscription_status,s.expires_at,p.name AS plan_name,s.plan_id,b.suspension_reason,
+    s.status AS subscription_status,s.expires_at,s.is_trial AS subscription_is_trial,p.name AS plan_name,s.plan_id,b.suspension_reason,
     EXISTS(SELECT 1 FROM subscriptions sx WHERE sx.business_id=b.id AND sx.status='active' AND sx.expires_at>now()) AS subscription_active,
     lp.status AS last_payment_status,lp.amount_kes AS last_payment_amount,lp.created_at AS last_payment_at
     FROM businesses b LEFT JOIN app_users u ON u.id=b.owner_user_id

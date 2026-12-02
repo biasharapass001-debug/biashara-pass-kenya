@@ -25,6 +25,8 @@ export async function POST(request:NextRequest){
    if(!b.rowCount){await client.query("ROLLBACK");return fail("Business not found in your account.",404);}
    if(b.rows[0].status==="suspended"){await client.query("ROLLBACK");return fail("This business is suspended. Contact Admin before making payment.",409);}
    if(b.rows[0].verification_status!=="verified"){await client.query("ROLLBACK");return fail("Your business must be verified by Admin before payment.",409);}
+   const activeTrial=await client.query("SELECT id,expires_at FROM subscriptions WHERE business_id=$1 AND status='active' AND is_trial=true AND expires_at>now() ORDER BY created_at DESC LIMIT 1",[businessId]);
+   if(activeTrial.rowCount){await client.query("ROLLBACK");return fail("Your free registration trial is active until 10 December 2026 at 11:59 PM Kenya time. No payment is due during the offer.",409);}
    const pending=await client.query("SELECT id FROM payments WHERE business_id=$1 AND status='pending' AND created_at>now()-interval '10 minutes' ORDER BY created_at DESC LIMIT 1",[businessId]);
    if(pending.rowCount){await client.query("ROLLBACK");return fail("A payment prompt is already pending. Check your phone or wait 10 minutes before trying again.",409);}
    const paid=await client.query("SELECT EXISTS(SELECT 1 FROM payments WHERE business_id=$1 AND status='success') AS has_paid",[businessId]);
