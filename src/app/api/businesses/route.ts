@@ -50,9 +50,13 @@ export async function POST(request: NextRequest) {
       "INSERT INTO user_roles(user_id,role) VALUES($1,'vendor') ON CONFLICT DO NOTHING",
       [user.id]
     );
+    const trialPlan=await client.query("SELECT id FROM plans WHERE is_active=true ORDER BY CASE WHEN name='Business Pass' THEN 0 ELSE 1 END,created_at LIMIT 1");
+    if(trialPlan.rowCount){
+      await client.query("INSERT INTO subscriptions(business_id,plan_id,status,starts_at,expires_at,is_trial) SELECT $1,$2,'active',now(),TIMESTAMPTZ '2026-12-10 23:59:59 Africa/Nairobi',true WHERE now() <= TIMESTAMPTZ '2026-12-10 23:59:59 Africa/Nairobi'",[created.rows[0].id,trialPlan.rows[0].id]);
+    }
     await client.query(
       "INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,'business.created','business',$2,$3::jsonb)",
-      [user.id, created.rows[0].id, JSON.stringify({ verification_status: "pending", registration_source: "business_owner" })]
+      [user.id, created.rows[0].id, JSON.stringify({ verification_status: "pending", registration_source: "business_owner", campaign: "free_registration_trial_until_2026_12_10" })]
     );
     await client.query("COMMIT");
     return NextResponse.json({ business: created.rows[0] }, { status: 201 });
