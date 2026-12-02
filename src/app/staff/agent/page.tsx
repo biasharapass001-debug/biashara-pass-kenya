@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import AgentWorkspace from "@/components/AgentWorkspace";
+import StaffLogoutButton from "@/components/StaffLogoutButton";
 import { currentUser } from "@/lib/session";
 import { db } from "@/lib/db";
 
@@ -23,7 +24,7 @@ export default async function AgentPortalPage() {
           <h1>Awaiting administrator approval</h1>
           <p>Your password is set up, but your field agent account is currently <strong>{status}</strong>. You can access the agent dashboard after an administrator approves your account.</p>
           <p>Please contact the Biashara Pass administrator if you need an update.</p>
-          <Link href="/staff/login" className="outline-btn">Return to staff login</Link>
+          <div style={{display:"flex",gap:10,flexWrap:"wrap"}}><Link href="/staff/login" className="outline-btn">Return to staff login</Link><StaffLogoutButton /></div>
         </section>
       </main>
     );
@@ -34,7 +35,7 @@ export default async function AgentPortalPage() {
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap", marginBottom: 28 }}>
           <div><Link href="/" className="auth-brand">BIASHARA <b>PASS</b> KENYA</Link><p className="eyebrow green">FIELD AGENT PORTAL</p></div>
-          <Link href="/staff/access" className="outline-btn">Staff portal</Link>
+          <div style={{display:"flex",gap:10,alignItems:"center",flexWrap:"wrap"}}><Link href="/staff/access" className="outline-btn">Staff portal</Link><StaffLogoutButton /></div>
         </header>
         <div className="page-heading"><span className="eyebrow green">AGENT WORKSPACE</span><h1>Agent dashboard</h1><p>Register physical businesses, capture their locations and track your submissions.</p></div>
         <AgentWorkspace />
