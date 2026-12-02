@@ -76,8 +76,8 @@ export default function VendorWorkspace(){
  <h3>{editingId?"Edit product":"Add a product"}</h3>
  {shop?.subscription_is_trial&&shop.subscription_active&&<div className="bp-trial-dashboard"><span className="eyebrow">FREE REGISTRATION OFFER</span><b>Your free trial is active</b><p>Your verified business can use product posting during the campaign. The trial ends on 10 December 2026 at 11:59 PM Kenya time.</p><small>No subscription payment is due before the offer ends.</small></div>}
  {shop&&shop.status!=="suspended"&&shop.verification_status==="verified"&&!shop.subscription_active&&<div className="vendor-access-locked" style={{borderColor:"#d69e36",background:"#fffaf0"}}>
-  <b>Subscription payment required</b>
-  <p>Your business has been verified. Complete the first-month subscription to activate product posting.</p>
+  <b>{shop.subscription_is_trial?"Your free trial has ended":"Subscription payment required"}</b>
+  <p>{shop.subscription_is_trial?"Your promotional trial ended on 10 December 2026. Complete a subscription payment to reactivate product posting.":"Your business has been verified. Complete the first-month subscription to activate product posting."}</p>
   <label>Amount to pay (KES)<input type="number" min="1" max="1000000" step="1" required value={paymentAmount} placeholder={shop.registration_type==="agent"?"e.g. 3000":"e.g. 2000"} onChange={e=>setPaymentAmount(e.target.value)}/><small>Enter the exact amount you intend to pay. Admin will see the amount confirmed by Safaricom.</small></label>
   <label>Number to receive the M-Pesa prompt<input type="tel" inputMode="tel" autoComplete="tel" required value={paymentPhone} onChange={e=>setPaymentPhone(e.target.value)} placeholder="Enter 07XXXXXXXX or 2547XXXXXXXX"/><small>Enter the M-Pesa number that should receive the STK prompt. It can be different from your business contact number.</small></label>
   <button type="button" className="primary-btn" disabled={busy} onClick={sendMpesaPrompt}>{busy?"Sending prompt…":"Pay with M-Pesa"}</button>
