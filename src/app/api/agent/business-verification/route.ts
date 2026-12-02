@@ -47,7 +47,7 @@ export async function PATCH(request:NextRequest){
  const client=await db.connect();
  try{
   await client.query("BEGIN");
-  const existing=await client.query("0",[id]);
+  const existing=await client.query("SELECT id,name,verification_status FROM businesses WHERE id=$1 AND registered_by_agent_id=$2 FOR UPDATE",[id,auth.agentId]);
   if(!existing.rowCount){await client.query("ROLLBACK");return NextResponse.json({error:"Business not found."},{status:404});}
   if(existing.rows[0].verification_status==="verified"&&status==="rejected"){await client.query("ROLLBACK");return NextResponse.json({error:"A verified business must be reviewed by Admin before its verification can be reversed."},{status:409});}
   const updated=await client.query(`UPDATE businesses SET verification_status=$1,
