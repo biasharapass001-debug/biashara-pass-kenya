@@ -21,7 +21,7 @@ export default function AgentWorkspace(){
   {error&&<div className="auth-error" role="alert">{error}</div>}{notice&&<p className="success" role="status">{notice}</p>}
   <div className="stats">
    <div className="stat-card"><small>Businesses registered</small><b>{stats.businesses_registered??items.length}</b><span>Businesses registered by you</span></div>\n   <div className="stat-card"><small>Weekly target</small><b>{Math.min(10,Number(stats.weekly_registrations??0))}/10</b><span>{Number(stats.weekly_registrations??0)>=10?"Weekly target achieved":"Monday–Sunday · Kenya time"}</span><div style={{height:7,background:"#e5e7eb",borderRadius:20,overflow:"hidden",marginTop:8}}><div style={{height:"100%",width:Math.min(100,Number(stats.weekly_registrations??0)*10)+"%",background:"#16834a"}}/></div></div>
-   <div className="stat-card"><small>Awaiting verification</small><b>{stats.pending_verification??items.filter(x=>x.verification_status==="pending").length}</b><span>Admin review queue</span></div>
+   <div className="stat-card"><small>Awaiting verification</small><b>{stats.pending_verification??items.filter(x=>x.verification_status==="pending").length}</b><span>Your verification queue</span></div>
    <div className="stat-card"><small>Verified businesses</small><b>{stats.verified_businesses??0}</b><span>Approved shops</span></div>
    <div className="stat-card"><small>Pending commission</small><b>{money(stats.pending_commission)}</b><span>After successful first payments</span></div>
    <div className="stat-card"><small>Paid commission</small><b>{money(stats.paid_commission)}</b><span>Commission already paid</span></div>
