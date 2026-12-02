@@ -2,7 +2,7 @@
 import SellerNotificationBell from "@/components/SellerNotificationBell";
 import {useEffect,useState} from "react";
 
-type Business={id:string;name:string;county:string;town:string;phone?:string;registration_type?:string;status:string;verification_status:string;product_count:number;subscription_status:string|null;subscription_expires_at:string|null;subscription_active:boolean;suspension_reason:string|null;daily_posts_used:number;daily_posts_limit:number};
+type Business={id:string;name:string;county:string;town:string;phone?:string;registration_type?:string;status:string;verification_status:string;product_count:number;subscription_status:string|null;subscription_expires_at:string|null;subscription_is_trial:boolean;subscription_active:boolean;suspension_reason:string|null;daily_posts_used:number;daily_posts_limit:number};
 type Category={id:string;name:string;slug:string};
 type Product={id:string;title:string;description:string|null;price_kes:string;old_price_kes:string|null;stock_quantity:number;availability_status:string;status:string;category_slug:string|null;images:string[]};
 
@@ -74,6 +74,7 @@ export default function VendorWorkspace(){
  <form className="panel vendor-form" onSubmit={register}><h3>Register a business</h3><label>Business name<input required value={name} onChange={e=>setName(e.target.value)}/></label><label>Business phone<input required value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+254 7…"/></label><div className="form-grid"><label>County<input required value={county} onChange={e=>setCounty(e.target.value)}/></label><label>Town<input required value={town} onChange={e=>setTown(e.target.value)}/></label></div><label>Street / landmark<input value={address} onChange={e=>setAddress(e.target.value)}/></label><label>About your business<textarea value={description} onChange={e=>setDescription(e.target.value)}/></label><button className="primary-btn" disabled={busy}>{busy?"Saving…":"Register shop for verification"}</button></form>
  <div className="panel">
  <h3>{editingId?"Edit product":"Add a product"}</h3>
+ {shop?.subscription_is_trial&&shop.subscription_active&&<div className="bp-trial-dashboard"><span className="eyebrow">FREE REGISTRATION OFFER</span><b>Your free trial is active</b><p>Your verified business can use product posting during the campaign. The trial ends on 10 December 2026 at 11:59 PM Kenya time.</p><small>No subscription payment is due before the offer ends.</small></div>}
  {shop&&shop.status!=="suspended"&&shop.verification_status==="verified"&&!shop.subscription_active&&<div className="vendor-access-locked" style={{borderColor:"#d69e36",background:"#fffaf0"}}>
   <b>Subscription payment required</b>
   <p>Your business has been verified. Complete the first-month subscription to activate product posting.</p>
