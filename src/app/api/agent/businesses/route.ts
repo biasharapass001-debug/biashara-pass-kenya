@@ -19,23 +19,32 @@ export async function POST(request:NextRequest){
  const assigned=await db.query("SELECT id FROM agents WHERE id=$1 AND status='approved'",[agentId]);
  if(!assigned.rowCount)return NextResponse.json({error:"Choose an approved field agent."},{status:400});
  const existing=await db.query("SELECT id FROM app_users WHERE lower(email)=lower($1)",[email]);
- if(existing.rowCount)return NextResponse.json({error:"That email already has a Biashara Pass account. Ask the owner to use their existing account or a different email."},{status:409});
+ if(existing.rowCount)return NextResponse.json({error:"That email already has a Biashara Pass account. Ask the owner to sign in to that account; do not create another one."},{status:409});
+ const phoneOwner=await db.query("SELECT id,email FROM app_users WHERE phone=$1 LIMIT 1",[phone]);
+ if(phoneOwner.rowCount)return NextResponse.json({error:"This phone number is already attached to another Biashara Pass account. Confirm the owner's correct phone number with them before continuing. No new login has been created."},{status:409});
  const authBase=process.env.NEON_AUTH_BASE_URL;
  if(!authBase)return NextResponse.json({error:"Account creation is temporarily unavailable. Contact the administrator."},{status:500});
  let identity:any;
  try{
-  const appOrigin=request.headers.get("origin")||request.nextUrl.origin;
-  const response=await fetch(authBase.replace(/\/$/,"")+"/sign-up/email",{method:"POST",headers:{"Content-Type":"application/json",Origin:appOrigin,Referer:appOrigin+"/staff/agent"},body:JSON.stringify({name:ownerName,email,password})});
-  const payload=await response.json().catch(()=>({}));
-  if(!response.ok||!payload.user?.id){
-   const message=String(payload.message||payload.error||payload.code||"").slice(0,240);
-   console.error("Business owner Neon Auth signup rejected",{status:response.status,message});
-   const duplicate=/already|exist|duplicate/i.test(message);
-   const originIssue=/origin|trusted|domain/i.test(message);
-   return NextResponse.json({error:duplicate?"That email is already registered. Use a different email or have the owner sign in to their existing account.":originIssue?"Neon Auth rejected this app origin. Ask Admin to check the Neon Auth trusted domains.":`Neon Auth could not create the owner login (HTTP ${response.status}). Check the email and password, then try again.`},{status:duplicate?409:502});
+  // Recover an auth identity left behind when a previous registration created the login
+  // but failed before the matching app_users/business rows were committed.
+  const orphan=await db.query('SELECT id,name,email FROM neon_auth."user" WHERE lower(email)=lower($1) LIMIT 1',[email]);
+  if(orphan.rowCount){
+   identity={id:orphan.rows[0].id,name:orphan.rows[0].name,email:orphan.rows[0].email};
+  }else{
+   const appOrigin=request.headers.get("origin")||request.nextUrl.origin;
+   const response=await fetch(authBase.replace(/\/$/,"")+"/sign-up/email",{method:"POST",headers:{"Content-Type":"application/json",Origin:appOrigin,Referer:appOrigin+"/staff/agent"},body:JSON.stringify({name:ownerName,email,password})});
+   const payload=await response.json().catch(()=>({}));
+   if(!response.ok||!payload.user?.id){
+    const message=String(payload.message||payload.error||payload.code||"").slice(0,240);
+    console.error("Business owner Neon Auth signup rejected",{status:response.status,message});
+    const duplicate=/already|exist|duplicate/i.test(message);
+    const originIssue=/origin|trusted|domain/i.test(message);
+    return NextResponse.json({error:duplicate?"This email already has a login. Ask Admin to check whether it is an unfinished registration before retrying.":originIssue?"Neon Auth rejected this app origin. Ask Admin to check the Neon Auth trusted domains.":`Neon Auth could not create the owner login (HTTP ${response.status}). Check the email and password, then try again.`},{status:duplicate?409:502});
+   }
+   identity=payload.user;
   }
-  identity=payload.user;
- }catch(error){console.error("Business owner account creation failed",error);return NextResponse.json({error:"Could not reach the secure account service. Please try again."},{status:502});}
+ }catch(error){console.error("Business owner account lookup/creation failed",error);return NextResponse.json({error:"Could not securely prepare the owner account. Contact Admin before retrying."},{status:502});}
  const client=await db.connect();
  try{
   await client.query("BEGIN");
