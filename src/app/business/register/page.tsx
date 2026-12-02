@@ -8,6 +8,7 @@ import { authClient } from "@/lib/auth/client";
 export default function BusinessRegisterPage() {
   const router = useRouter();
   const [checkingSession, setCheckingSession] = useState(true);
+  const [campaignActive, setCampaignActive] = useState(false);
   const [existingAccount, setExistingAccount] = useState(false);
   const [ownerName, setOwnerName] = useState("");
   const [email, setEmail] = useState("");
@@ -24,6 +25,8 @@ export default function BusinessRegisterPage() {
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => { setCampaignActive(Date.now() <= new Date("2026-12-10T23:59:59+03:00").getTime()); }, []);
 
   useEffect(() => {
     let active = true;
@@ -117,7 +120,7 @@ export default function BusinessRegisterPage() {
       <form className="auth-card" style={{ width: "min(720px, 100%)" }} onSubmit={submit}>
         <Link href="/" className="auth-brand">BIASHARA <b>PASS</b> KENYA</Link>
         <span className="eyebrow green">BUSINESS OWNER REGISTRATION</span>
-        <div className="bp-trial-inline"><b>🎉 FREE REGISTRATION + FREE TRIAL</b><span>For new business registrations until 10 December 2026 at 11:59 PM Kenya time.</span><small>Subject to business verification, approval and platform rules.</small></div>
+        {campaignActive&&<div className="bp-trial-inline"><b>🎉 FREE REGISTRATION + FREE TRIAL</b><span>For new business registrations until 10 December 2026 at 11:59 PM Kenya time.</span><small>Subject to business verification, approval and platform rules.</small></div>}
         <h1>Register your business</h1>
         <p>Create your owner login and submit your physical shop for verification. Your details will appear in the admin review workspace.</p>
 
