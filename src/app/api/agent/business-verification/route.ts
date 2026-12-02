@@ -23,14 +23,14 @@ export async function GET(){
    LEFT JOIN app_users u ON u.id=b.owner_user_id
    LEFT JOIN agents a ON a.id=b.registered_by_agent_id
    LEFT JOIN app_users registrar ON registrar.id=a.user_id
-   WHERE b.verification_status IN ('pending','rejected','verified')
+   WHERE b.registered_by_agent_id=$1 AND b.verification_status IN ('pending','rejected','verified')
    ORDER BY CASE WHEN b.verification_status='pending' THEN 0 WHEN b.verification_status='rejected' THEN 1 ELSE 2 END,b.created_at DESC
-   LIMIT 250`);
+   LIMIT 250`,[auth.agentId]);
   const counts=await db.query(`SELECT count(*)::int AS total,
    count(*) FILTER(WHERE verification_status='pending')::int AS pending,
    count(*) FILTER(WHERE verification_status='verified')::int AS verified,
    count(*) FILTER(WHERE verification_status='rejected')::int AS rejected
-   FROM businesses`);
+   FROM businesses WHERE registered_by_agent_id=$1`,[auth.agentId]);
   return NextResponse.json({businesses:queue.rows,counts:counts.rows[0]||{}});
  }catch(error){console.error("Agent verification queue failed",error);return NextResponse.json({error:"Could not load business verification queue."},{status:500});}
 }
@@ -47,12 +47,12 @@ export async function PATCH(request:NextRequest){
  const client=await db.connect();
  try{
   await client.query("BEGIN");
-  const existing=await client.query("SELECT id,name,verification_status FROM businesses WHERE id=$1 FOR UPDATE",[id]);
+  const existing=await client.query("SELECT id,name,verification_status FROM businesses WHERE id=$1 AND registered_by_agent_id=$2 FOR UPDATE",[id,auth.agentId]);
   if(!existing.rowCount){await client.query("ROLLBACK");return NextResponse.json({error:"Business not found."},{status:404});}
   if(existing.rows[0].verification_status==="verified"&&status==="rejected"){await client.query("ROLLBACK");return NextResponse.json({error:"A verified business must be reviewed by Admin before its verification can be reversed."},{status:409});}
   const updated=await client.query(`UPDATE businesses SET verification_status=$1,
     status=CASE WHEN $1='rejected' THEN 'hidden' WHEN $1='verified' AND status='hidden' THEN 'pending' ELSE status END,
-    updated_at=now() WHERE id=$2 RETURNING id,name,verification_status,status,updated_at`,[status,id]);
+    updated_at=now() WHERE id=$2 AND registered_by_agent_id=$3 RETURNING id,name,verification_status,status,updated_at`,[status,id,auth.agentId]);
   await client.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,$2,'business',$3,$4::jsonb)",
    [auth.user.id,status==="verified"?"agent.business_verified":"agent.business_verification_rejected",id,JSON.stringify({agent_id:auth.agentId,business_name:existing.rows[0].name,reason:status==="rejected"?reason:null,verification_status:status})]);
   await client.query("COMMIT");
