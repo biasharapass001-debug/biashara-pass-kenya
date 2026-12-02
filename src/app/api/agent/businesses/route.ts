@@ -45,7 +45,11 @@ export async function POST(request:NextRequest){
   const created=await client.query(`INSERT INTO businesses(owner_user_id,name,slug,description,phone,whatsapp_phone,county,town,address,verification_status,status,registered_by_agent_id,registration_type,location)
    VALUES($1,$2,$3||'-'||substr(gen_random_uuid()::text,1,8),$4,$5,$5,$6,$7,$8,'pending','pending',$9,'agent',CASE WHEN $10::double precision IS NULL THEN NULL ELSE ST_SetSRID(ST_MakePoint($11,$10),4326)::geography END)
    RETURNING id,name,county,town,verification_status,status,created_at`,[owner.rows[0].id,name,slug,description.slice(0,3000),phone,county,town,address.slice(0,300),agentId,latitude,longitude]);
-  await client.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,$2,'business',$3,$4::jsonb)",[actor.id,isAdmin?"admin.agent_business_registered":"agent.business_registered",created.rows[0].id,JSON.stringify({agent_id:agentId,owner_user_id:owner.rows[0].id,owner_email:email,created_by_admin:isAdmin,first_login_password_change_required:true})]);
+  const trialPlan=await client.query("SELECT id FROM plans WHERE is_active=true ORDER BY CASE WHEN name='Business Pass' THEN 0 ELSE 1 END,created_at LIMIT 1");
+  if(trialPlan.rowCount){
+   await client.query("INSERT INTO subscriptions(business_id,plan_id,status,starts_at,expires_at,is_trial) SELECT $1,$2,'active',now(),TIMESTAMPTZ '2026-12-10 23:59:59 Africa/Nairobi',true WHERE now() <= TIMESTAMPTZ '2026-12-10 23:59:59 Africa/Nairobi'",[created.rows[0].id,trialPlan.rows[0].id]);
+  }
+  await client.query("INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,$2,'business',$3,$4::jsonb)",[actor.id,isAdmin?"admin.agent_business_registered":"agent.business_registered",created.rows[0].id,JSON.stringify({agent_id:agentId,owner_user_id:owner.rows[0].id,owner_email:email,created_by_admin:isAdmin,first_login_password_change_required:true,campaign:"free_registration_trial_until_2026_12_10"})]);
   await client.query("COMMIT");
   return NextResponse.json({business:created.rows[0],owner:{name:ownerName,email},agent_id:agentId,first_login_password_change_required:true},{status:201});
  }catch(error){await client.query("ROLLBACK");console.error("Business registration failed",error);return NextResponse.json({error:"The owner login was created, but the business could not be saved. Contact Admin before retrying with this email."},{status:500});}
