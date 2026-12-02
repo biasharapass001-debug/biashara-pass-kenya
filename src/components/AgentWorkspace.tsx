@@ -20,7 +20,7 @@ export default function AgentWorkspace(){
  return <div className="vendor-workspace">
   {error&&<div className="auth-error" role="alert">{error}</div>}{notice&&<p className="success" role="status">{notice}</p>}
   <div className="stats">
-   <div className="stat-card"><small>Businesses registered</small><b>{stats.businesses_registered??items.length}</b><span>All your registrations</span></div>\n   <div className="stat-card"><small>Weekly target</small><b>{Math.min(10,Number(stats.weekly_registrations??0))}/10</b><span>{Number(stats.weekly_registrations??0)>=10?"Weekly target achieved":"Monday–Sunday · Kenya time"}</span><div style={{height:7,background:"#e5e7eb",borderRadius:20,overflow:"hidden",marginTop:8}}><div style={{height:"100%",width:Math.min(100,Number(stats.weekly_registrations??0)*10)+"%",background:"#16834a"}}/></div></div>
+   <div className="stat-card"><small>Businesses registered</small><b>{stats.businesses_registered??items.length}</b><span>Businesses registered by you</span></div>\n   <div className="stat-card"><small>Weekly target</small><b>{Math.min(10,Number(stats.weekly_registrations??0))}/10</b><span>{Number(stats.weekly_registrations??0)>=10?"Weekly target achieved":"Monday–Sunday · Kenya time"}</span><div style={{height:7,background:"#e5e7eb",borderRadius:20,overflow:"hidden",marginTop:8}}><div style={{height:"100%",width:Math.min(100,Number(stats.weekly_registrations??0)*10)+"%",background:"#16834a"}}/></div></div>
    <div className="stat-card"><small>Awaiting verification</small><b>{stats.pending_verification??items.filter(x=>x.verification_status==="pending").length}</b><span>Admin review queue</span></div>
    <div className="stat-card"><small>Verified businesses</small><b>{stats.verified_businesses??0}</b><span>Approved shops</span></div>
    <div className="stat-card"><small>Pending commission</small><b>{money(stats.pending_commission)}</b><span>After successful first payments</span></div>
@@ -32,7 +32,7 @@ export default function AgentWorkspace(){
     <span className="status-pill">{verificationCounts.pending??0} pending</span>
    </div>
    <div className="stats" style={{margin:"14px 0"}}>
-    <div className="stat-card"><small>All businesses</small><b>{verificationCounts.total??0}</b></div>
+    <div className="stat-card"><small>My businesses</small><b>{verificationCounts.total??0}</b></div>
     <div className="stat-card"><small>Awaiting verification</small><b>{verificationCounts.pending??0}</b></div>
     <div className="stat-card"><small>Verified</small><b>{verificationCounts.verified??0}</b></div>
     <div className="stat-card"><small>Rejected</small><b>{verificationCounts.rejected??0}</b></div>
@@ -44,10 +44,11 @@ export default function AgentWorkspace(){
      <small>{b.phone||"No phone"} · {b.town||"Town not supplied"}, {b.county||"County not supplied"}</small>
      {b.address&&<small>Address / landmark: {b.address}</small>}
      {b.description&&<small>{b.description}</small>}
-     <small>Registered by: {b.registered_by||"Direct registration"} · {new Date(b.created_at).toLocaleDateString()}</small>
+     <small>You registered this business · {new Date(b.created_at).toLocaleDateString()}</small>
      <small>Account status: {b.status}. Verification does not approve payment or activate a subscription.</small>
      {b.verification_status!=="verified"&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-      <button type="button" className="primary-btn" disabled={busy} onClick={()=>{setDecision(b);setDecisionReason("");}}>Review & decide</button>
+      <button type="button" className="primary-btn" disabled={busy} onClick={()=>{setDecision(b);setDecisionReason("");}}>Verify</button>
+      <button type="button" className="outline-btn" disabled={busy} onClick={()=>{setDecision(b);setDecisionReason("");}}>Reject</button>
      </div>}
     </article>)}
     {!verificationItems.length&&<p>No businesses are available for verification.</p>}
