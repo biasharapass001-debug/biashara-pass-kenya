@@ -1,7 +1,7 @@
 import {notFound,redirect} from "next/navigation";
 import {db} from "@/lib/db";
 import {currentUser} from "@/lib/session";
-import ContractDocument from "@/components/ContractDocument";
+import AdminContractReview from "@/components/AdminContractReview";
 
 export default async function AdminContractDocumentPage({params}:{params:Promise<{id:string}>}){
  const user=await currentUser();
@@ -15,5 +15,5 @@ export default async function AdminContractDocumentPage({params}:{params:Promise
   [id]
  );
  if(!result.rowCount)notFound();
- return <ContractDocument contract={result.rows[0]}/>;
+ return <AdminContractReview contract={result.rows[0]}/>;
 }
