@@ -237,7 +237,7 @@ export async function PATCH(request:NextRequest){
      await client.query("BEGIN");
      const existing=await client.query("SELECT id,status,agent_signed_at,director_signed_at FROM contracts WHERE id=$1 FOR UPDATE",[id]);
      if(!existing.rowCount){await client.query("ROLLBACK");return fail("Contract not found.",404);}
-     if(!existing.rows[0].agent_signed_at||!["agent_signed","awaiting_admin","signed"].includes(existing.rows[0].status)){await client.query("ROLLBACK");return fail("The recipient must sign and submit the contract before the Director can sign it.",409);}
+     if(!existing.rows[0].agent_signed_at||!["sent","agent_signed","awaiting_admin","signed"].includes(existing.rows[0].status)){await client.query("ROLLBACK");return fail("The recipient must sign and submit the contract before the Director can sign it.",409);}
      if(existing.rows[0].director_signed_at){await client.query("ROLLBACK");return fail("This contract has already been signed by the Director.",409);}
      const signed=await client.query("UPDATE contracts SET director_signature_key=$1,director_signed_by_user_id=$2,director_signed_at=now(),status='director_signed',updated_at=now() WHERE id=$3 AND director_signed_at IS NULL RETURNING id,status,director_signed_at",[signatureData,auth.user.id,id]);
      if(!signed.rowCount)throw new Error("The Director signature could not be saved.");
